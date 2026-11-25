@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Révisions Plasmas</title>
+<!-- Écran d'accueil iOS -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Révisions">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1024">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%237c5cff'/%3E%3Cellipse cx='50' cy='50' rx='36' ry='13' fill='none' stroke='white' stroke-width='5'/%3E%3Cellipse cx='50' cy='50' rx='36' ry='13' fill='none' stroke='white' stroke-width='5' transform='rotate(60 50 50)'/%3E%3Cellipse cx='50' cy='50' rx='36' ry='13' fill='none' stroke='white' stroke-width='5' transform='rotate(-60 50 50)'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23ffd23f'/%3E%3C/svg%3E">
+<!-- iOS n'utilise pas les SVG comme icône : une version PNG est générée au lancement (voir creerIcone) -->
+<link rel="apple-touch-icon" id="icone-ios" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">
+<style>
+/* ===================== Thème ===================== */
+:root {
+  --bg: #0f1024;
+  --bg2: #171936;
+  --carte: #1e2146;
+  --carte2: #262a57;
+  --ligne: #343a72;
+  --texte: #eef0ff;
+  --doux: #a8aed8;
+  --violet: #7c5cff;
+  --rose: #ff5c8a;
+  --jaune: #ffd23f;
+  --vert: #2fd3a8;
+  --rouge: #ff5d5d;
+  --bleu: #4fb3ff;
+  --rayon: 18px;
+  --haut: env(safe-area-inset-top, 0px);
+  --bas: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--texte); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  font-size: 17px; line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
+
+/* ===================== Structure ===================== */
+#entete {
+  position: sticky; top: 0; z-index: 20;
+  padding: calc(var(--haut) + 8px) 14px 10px;
+  background: rgba(15, 16, 36, .92);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--ligne);
+  display: flex; align-items: center; gap: 10px; min-height: 60px;
+}
+#retour { width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--carte); font-size: 22px; flex: none; }
+#retour[hidden] { display: none; }
+#titre-vue { flex: 1; min-width: 0; font-weight: 800; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pastille {
+  flex: none; display: flex; align-items: center; gap: 6px; min-height: 36px;
+  padding: 4px 12px; border-radius: 999px; background: var(--carte); font-weight: 800; font-variant-numeric: tabular-nums;
+  border: 2px solid var(--violet);
+}
+#vue { padding: 14px 14px calc(96px + var(--bas)); max-width: 640px; margin: 0 auto; }
+#onglets {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 6px 6px calc(6px + var(--bas));
+  background: rgba(23, 25, 54, .96);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-top: 1px solid var(--ligne);
+}
+#onglets button {
+  min-height: 54px; border: 0; background: none; border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 12px; font-weight: 700; color: var(--doux);
+}
+#onglets button span { font-size: 22px; line-height: 1; }
+#onglets button[aria-current="page"] { color: var(--texte); background: var(--carte); }
+
+/* ===================== Composants ===================== */
+.carte { background: var(--carte); border-radius: var(--rayon); padding: 16px; border: 1px solid var(--ligne); }
+.pile { display: grid; gap: 12px; }
+.ligne { display: flex; align-items: center; gap: 10px; }
+.titre2 { font-size: 15px; font-weight: 800; color: var(--doux); text-transform: uppercase; letter-spacing: .06em; margin: 22px 2px 8px; }
+.muted { color: var(--doux); }
+.petit { font-size: 14px; }
+.btn {
+  min-height: 48px; padding: 10px 16px; border-radius: 14px; border: 0;
+  background: var(--violet); color: #fff; font-weight: 800; font-size: 16px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+}
+.btn.second { background: var(--carte2); color: var(--texte); border: 1px solid var(--ligne); }
+.btn.danger { background: var(--rouge); }
+.btn.vert { background: var(--vert); color: #06261d; }
+.btn:active, .item:active { transform: scale(.98); }
+.grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Listes */
+.item {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  min-height: 64px; padding: 12px 14px; border-radius: var(--rayon);
+  background: var(--carte); border: 1px solid var(--ligne);
+}
+.item .pastille-m { width: 46px; height: 46px; border-radius: 14px; flex: none; display: grid; place-items: center; font-weight: 900; font-size: 14px; color: #111; }
+.item .corps { flex: 1; min-width: 0; }
+.item .t { font-weight: 750; font-size: 17px; line-height: 1.3; }
+.item .s { font-size: 14px; color: var(--doux); line-height: 1.35; margin-top: 2px; }
+.item .fin { flex: none; font-size: 22px; }
+.coche { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; border: 2px solid var(--ligne); font-size: 15px; }
+.coche.ok { background: var(--vert); border-color: var(--vert); color: #06261d; font-weight: 900; }
+
+.barre { height: 10px; border-radius: 99px; background: var(--bg2); overflow: hidden; }
+.barre > i { display: block; height: 100%; border-radius: 99px; background: var(--violet); transition: width .6s ease; }
+
+/* Recherche */
+.recherche { position: relative; }
+.recherche input {
+  width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid var(--ligne);
+  background: var(--bg2); padding: 10px 14px 10px 42px; font-size: 17px;
+}
+.recherche::before { content: "🔎"; position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 17px; }
+
+/* Fiche */
+.fiche h1 { font-size: 24px; line-height: 1.2; margin: 6px 0 6px; }
+.fiche .resume { color: var(--doux); margin: 0 0 14px; }
+.chip { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 800; color: #111; }
+.contenu { font-size: 16.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.contenu p { margin: 0 0 12px; }
+.contenu ul, .contenu ol { margin: 0 0 12px; padding-left: 22px; }
+.contenu li { margin-bottom: 6px; }
+.contenu h4 { margin: 20px 0 8px; font-size: 17px; color: var(--jaune); }
+.contenu sub, .contenu sup { font-size: .72em; line-height: 0; }
+.contenu .f, .contenu .w, .contenu .c { border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; }
+.contenu .f { background: rgba(124, 92, 255, .16); border: 1px solid rgba(124, 92, 255, .5); }
+.contenu .w { background: rgba(255, 210, 63, .12); border: 1px solid rgba(255, 210, 63, .45); }
+.contenu .c { background: rgba(79, 179, 255, .1); border: 1px solid rgba(79, 179, 255, .4); }
+.contenu .w::before { content: "⚠️ "; }
+.contenu .c::before { content: "➕ Complément · "; font-weight: 800; color: var(--bleu); }
+.contenu table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 0 0 12px; display: block; overflow-x: auto; }
+.contenu th, .contenu td { border-bottom: 1px solid var(--ligne); padding: 7px 8px; text-align: left; vertical-align: top; }
+.contenu th { color: var(--doux); font-size: 13px; }
+.case-revisee {
+  display: flex; align-items: center; gap: 14px; min-height: 64px; width: 100%;
+  padding: 12px 16px; border-radius: var(--rayon); border: 2px dashed var(--ligne); background: var(--bg2);
+  font-weight: 800; font-size: 17px; text-align: left;
+}
+.case-revisee .boite { width: 32px; height: 32px; border-radius: 10px; border: 3px solid var(--doux); display: grid; place-items: center; flex: none; font-size: 20px; }
+.case-revisee[aria-checked="true"] { border-style: solid; border-color: var(--vert); background: rgba(47, 211, 168, .12); }
+.case-revisee[aria-checked="true"] .boite { background: var(--vert); border-color: var(--vert); color: #06261d; }
+
+/* Quiz */
+.question { font-size: 19px; font-weight: 800; line-height: 1.35; margin: 6px 0 14px; }
+.choix { display: grid; gap: 10px; }
+.choix button {
+  min-height: 56px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--ligne);
+  background: var(--carte); text-align: left; font-size: 16px; line-height: 1.35;
+}
+.choix button.bon { border-color: var(--vert); background: rgba(47, 211, 168, .18); }
+.choix button.faux { border-color: var(--rouge); background: rgba(255, 93, 93, .16); }
+.choix button:disabled { opacity: 1; }
+.explication { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--ligne); }
+.explication b.ok { color: var(--vert); } .explication b.ko { color: var(--rouge); }
+.points-quiz { display: flex; justify-content: space-between; font-weight: 800; color: var(--doux); font-size: 14px; }
+
+/* Tableau de bord */
+.niveau-carte { position: relative; overflow: hidden; }
+.niveau-carte .nom { font-size: 26px; font-weight: 900; }
+.gros { font-size: 40px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat { background: var(--carte); border: 1px solid var(--ligne); border-radius: var(--rayon); padding: 12px 14px; }
+.stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: var(--doux); font-weight: 700; }
+.badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.badge { text-align: center; padding: 12px 6px; border-radius: 16px; background: var(--carte); border: 1px solid var(--ligne); min-height: 110px; }
+.badge .e { font-size: 34px; display: block; }
+.badge .n { font-size: 12.5px; font-weight: 800; line-height: 1.25; display: block; margin-top: 4px; }
+.badge.verrou { opacity: .38; filter: grayscale(1); }
+
+/* Réglages */
+.interrupteur { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; width: 100%; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--ligne); background: var(--carte); text-align: left; font-weight: 700; }
+.interrupteur .rail { width: 52px; height: 32px; border-radius: 99px; background: var(--ligne); position: relative; flex: none; transition: background .2s; }
+.interrupteur .rail::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.interrupteur[aria-checked="true"] .rail { background: var(--vert); }
+.interrupteur[aria-checked="true"] .rail::after { transform: translateX(20px); }
+textarea { width: 100%; min-height: 120px; border-radius: 14px; border: 1px solid var(--ligne); background: var(--bg2); padding: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+
+/* Fenêtre modale */
+#modale { position: fixed; inset: 0; z-index: 50; background: rgba(5, 6, 18, .72); display: grid; place-items: end center; padding: 16px 12px calc(16px + var(--bas)); }
+#modale[hidden] { display: none; }
+#modale .boite-modale { width: 100%; max-width: 480px; background: var(--bg2); border: 1px solid var(--ligne); border-radius: 22px; padding: 20px; animation: monte .25s ease; }
+#modale h2 { margin: 0 0 8px; font-size: 21px; }
+
+/* Effets */
+#effets { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.gain { position: fixed; left: 50%; top: 42%; transform: translate(-50%, 0); font-size: 34px; font-weight: 900; color: var(--jaune); text-shadow: 0 2px 12px rgba(0,0,0,.5); animation: flotte 1.1s ease-out forwards; white-space: nowrap; }
+.gain.neg { color: var(--rouge); }
+.confetti { position: fixed; top: 38%; left: 50%; width: 10px; height: 14px; border-radius: 3px; animation: eclate 1.2s cubic-bezier(.2,.7,.3,1) forwards; }
+#toast { position: fixed; left: 12px; right: 12px; bottom: calc(84px + var(--bas)); z-index: 55; display: grid; gap: 8px; pointer-events: none; }
+.toast { margin: 0 auto; max-width: 480px; width: 100%; background: var(--carte2); border: 1px solid var(--violet); border-radius: 16px; padding: 12px 14px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: monte .25s ease; }
+@keyframes flotte { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.7); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -90px) scale(1); } }
+@keyframes eclate { 0% { transform: translate(0,0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
+@keyframes monte { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.pulse { animation: pulse .5s ease 2; }
+body.sans-anim *, body.sans-anim *::before, body.sans-anim *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header id="entete">
+  <button id="retour" aria-label="Retour" hidden>‹</button>
+  <div id="titre-vue">Révisions</div>
+  <div id="pastille" aria-label="Points">⭐ <span id="pts">0</span></div>
+</header>
+<main id="vue" aria-live="polite"></main>
+<nav id="onglets" aria-label="Navigation principale">
+  <button data-onglet="accueil"><span>🏠</span>Accueil</button>
+  <button data-onglet="fiches"><span>📚</span>Fiches</button>
+  <button data-onglet="quiz"><span>🧠</span>Quiz</button>
+  <button data-onglet="reglages"><span>⚙️</span>Réglages</button>
+</nav>
+<div id="modale" hidden role="dialog" aria-modal="true"><div class="boite-modale" id="modale-contenu"></div></div>
+<div id="effets" aria-hidden="true"></div>
+<div id="toast" aria-live="assertive"></div>
+<input type="file" id="fichier-import" accept="application/json,.json,text/plain" hidden>
+<script>
+/* =====================================================================
+   DONNÉES DES FICHES
+   Chaque matière (chapitre) contient des fiches :
+     id, titre, resume, contenu (HTML simple),
+     faits  : [libellé, réponse, type]  → servent à générer des questions
+              type : "f" formule, "v" valeur / ordre de grandeur, "d" définition
+     qcm    : questions rédigées {q, r:[bonne, fausse, fausse, fausse], e: explication}
+   Raccourcis d'écriture : x_{e} → indice, x^{2} → exposant.
+   Encadrés : <div class="f"> formule clé, <div class="w"> piège, <div class="c"> complément.
+   ===================================================================== */
+const MATIERES = [
+{
+  id: "cm1", code: "CM1", titre: "Introduction aux plasmas", couleur: "#7c8cff",
+  sousTitre: "Échelles, cinétique, collisions et modèles",
+  fiches: [
+  {
+    id: "cm1-usages", titre: "Les plasmas et leurs usages",
+    resume: "Définition d'un plasma, plasmas naturels, spatiaux, de fusion et industriels, l'ionosphère en chiffres.",
+    contenu: `
+<p>Un <b>plasma</b> est un gaz de particules chargées, avec autant de porteurs de charge libres positifs que négatifs (<b>quasi-neutralité</b>). C'est le « quatrième état de la matière » : environ <b>99 %</b> de la matière visible de l'Univers (étoiles, couronne, vent solaire, nébuleuses).</p>
+<h4>Plasmas naturels</h4>
+<ul><li>Soleil, couronne, éruptions, vent solaire</li><li>Magnétosphère, ceintures de radiation</li><li>Ionosphère, aurores polaires</li><li>Éclairs et orages</li></ul>
+<h4>Technologie spatiale</h4>
+<ul><li>Interaction plasma–satellite : charge de surface, courants collectés, potentiel du satellite (simulations SPIS).</li><li>Propulsion électrique : propulseurs de Hall, à grilles (RF), ion–ion.</li></ul>
+<h4>Fusion</h4>
+<ul><li>Plasmas chauds confinés magnétiquement (tokamaks) ; ITER à Cadarache, « le Soleil sur Terre ».</li><li>Turbulence : simulations gyrocinétiques (GYSELA).</li></ul>
+<h4>Plasmas froids industriels</h4>
+<ul><li>Gravure et dépôt en microélectronique (motifs de quelques dizaines de nm).</li><li>Cellules solaires, écrans plats, revêtements (diamant, silice), traitement de surface, ozoneurs, médecine plasma.</li></ul>
+<h4>L'atmosphère ionisée</h4>
+<ul>
+<li><b>Ligne de Kármán</b> à 100 km : frontière conventionnelle de l'espace. ISS vers 400 km, dans la thermosphère (T ≈ 1000 K).</li>
+<li>Au-dessus de ~100 km, l'oxygène atomique O devient majeur (photodissociation de O₂).</li>
+<li>Couches <b>D</b> (60–90 km, jour seulement), <b>E</b> (100–120 km), <b>F1</b> (170–200 km), <b>F2</b> (pic vers 250–350 km).</li>
+<li>n_{e} de 10^{8} à 10^{12} m^{−3} ; pic F2 ~10^{12} m^{−3} de jour au maximum solaire. La nuit, D et F1 disparaissent (plus de photo-ionisation).</li>
+</ul>
+<div class="w"><b>Gravure : deux régimes.</b> La gravure chimique par radicaux F est <b>isotrope</b> (sous-gravure sous le masque). La gravure ionique réactive (ions SF_{x}^{+} accélérés par la gaine) est <b>anisotrope</b> : flancs verticaux. C'est la gaine (CM2) qui rend la gravure directionnelle.</div>`,
+    faits: [
+      ["Part de la matière visible de l'Univers à l'état de plasma", "≈ 99 %", "v"],
+      ["Altitude de la ligne de Kármán", "100 km", "v"],
+      ["Densité électronique du pic F2 (jour, maximum solaire)", "~10^{12} m^{−3}", "v"],
+      ["Couches ionosphériques qui disparaissent la nuit", "D et F1", "d"]
+    ],
+    qcm: [
+      { q: "Pourquoi la gravure ionique réactive est-elle anisotrope ?", r: ["Les ions sont accélérés perpendiculairement à la surface par la gaine", "Les radicaux F réagissent plus vite verticalement", "Le masque attire les ions latéralement", "La pression du réacteur est très élevée"], e: "La gaine accélère les ions SF_{x}^{+} perpendiculairement à la surface : la gravure devient directionnelle, alors que les radicaux neutres gravent dans toutes les directions." }
+    ]
+  },
+  {
+    id: "cm1-saha", titre: "Atteindre l'état plasma",
+    resume: "Ionisation thermique (équation de Saha) ou électrique (plasmas hors équilibre, Tₑ ≫ Tᵢ).",
+    contenu: `
+<ul>
+<li><b>Énergie thermique</b> : à l'équilibre thermodynamique, le degré d'ionisation suit l'équation de Saha. Exemples : flammes, arcs, intérieur des étoiles.</li>
+<li><b>Énergie électrique</b> : plasmas <b>hors équilibre</b> (décharges, propulseurs). Le champ chauffe les électrons : T_{e} ≫ T_{i} ≈ T_{g}.</li>
+</ul>
+<div class="f"><b>Équation de Saha</b> (T en K, densités en m^{−3})<br>n_{i}/n_{g} ≈ 2,4×10^{21} · T^{3/2}/n_{i} · exp(−E_{i}/k_{B}T)</div>
+<p>Le facteur de Boltzmann domine tout. Air ambiant (N₂, E_{i} = 14,5 eV, T = 300 K, n_{g} ≈ 3×10^{25} m^{−3}) : E_{i}/kT ≈ 560, d'où n_{i}/n_{g} ~ 10^{−122} : aucune ionisation.</p>
+<p>Il faut des milliers à des dizaines de milliers de kelvins pour ioniser notablement un gaz.</p>`,
+    faits: [
+      ["Équation de Saha", "n_{i}/n_{g} ≈ 2,4×10^{21} T^{3/2}/n_{i} · exp(−E_{i}/k_{B}T)", "f"],
+      ["E_{i}/kT pour N₂ à 300 K", "≈ 560", "v"],
+      ["Degré d'ionisation de l'air ambiant selon Saha", "~10^{−122}", "v"],
+      ["Températures dans un plasma froid hors équilibre", "T_{e} ≫ T_{i} ≈ T_{g}", "d"]
+    ],
+    qcm: [
+      { q: "Pourquoi l'air à température ambiante n'est-il pas ionisé ?", r: ["Le facteur exp(−E_{i}/kT), avec E_{i}/kT ≈ 560, écrase tout", "La densité de l'air est trop faible", "Le préfacteur T^{3/2} est trop petit", "N₂ n'a pas d'énergie d'ionisation définie"], e: "Avec E_{i}/kT ≈ 560, le facteur de Boltzmann donne n_{i}/n_{g} ~ 10^{−122}." }
+    ]
+  },
+  {
+    id: "cm1-diagramme", titre: "Diagramme énergie–densité",
+    resume: "Où se placent les plasmas dans le plan (Tₑ, nₑ) ; droites N_{D} = 1 et λ_{De} = 1 cm.",
+    contenu: `
+<p>Les plasmas couvrent plus de <b>20 décades en densité</b> et <b>7 en température</b>. On les place dans le plan (T_{e}, n_{e}) avec deux droites repères (T_{e} en eV, n_{e} en cm^{−3}) :</p>
+<ul>
+<li><b>N_{D} = 1</b> : n_{e} ≈ 3×10^{18} T_{e}^{3}. Au-dessus : plasma fortement couplé, plus un plasma « idéal ».</li>
+<li><b>λ_{De} = 1 cm</b> : n_{e} ≈ 5,5×10^{5} T_{e}. En dessous : λ_{De} dépasse le cm, plasmas spatiaux très dilués.</li>
+</ul>
+<h4>Domaines typiques</h4>
+<ul>
+<li><b>Spatiaux</b> : vent solaire et milieu interplanétaire (~1–100 eV, 0,1–10^{3} cm^{−3}), couronne (~100 eV, 10^{6}–10^{9} cm^{−3}), ionosphère (0,01–0,1 eV, 10^{4}–10^{8} cm^{−3}).</li>
+<li><b>Laboratoire</b> : flammes, vapeurs alcalines, décharges luminescentes (1–10 eV, 10^{7}–10^{14} cm^{−3}) dont les <b>propulseurs</b> (10^{10}–10^{13} cm^{−3}), arcs haute pression, tubes à choc.</li>
+<li><b>Fusion</b> : expériences de fusion, θ-pinch, laser, focus, réacteur (~10 keV, 10^{14}–10^{16} cm^{−3}).</li>
+<li>Repère : le silicium solide à 300 K est bien au-dessus de N_{D} = 1.</li>
+</ul>`,
+    faits: [
+      ["Droite N_{D} = 1 (T_{e} en eV, n_{e} en cm^{−3})", "n_{e} ≈ 3×10^{18} T_{e}^{3}", "f"],
+      ["Droite λ_{De} = 1 cm (T_{e} en eV, n_{e} en cm^{−3})", "n_{e} ≈ 5,5×10^{5} T_{e}", "f"],
+      ["Densité des propulseurs plasma", "10^{10}–10^{13} cm^{−3}", "v"],
+      ["Étendue des plasmas en densité", "plus de 20 décades", "v"]
+    ],
+    qcm: [
+      { q: "Que signifie être au-dessus de la droite N_{D} = 1 ?", r: ["Le plasma est fortement couplé (non idéal)", "La longueur de Debye dépasse 1 cm", "Le plasma est totalement ionisé", "Le plasma est non collisionnel"], e: "Moins d'un électron par sphère de Debye : l'énergie d'interaction n'est plus négligeable, le plasma est fortement couplé." }
+    ]
+  },
+  {
+    id: "cm1-longueurs", titre: "Échelles de longueur",
+    resume: "Distance inter-électronique, longueur de Landau, longueur de Debye, paramètre plasma et conditions d'un plasma idéal.",
+    contenu: `
+<div class="f"><b>Distance inter-électronique</b> : d = n_{e}^{−1/3}</div>
+<div class="f"><b>Longueur de Landau</b> : λ_{L} = e²/(4πε₀k_{B}T_{e}) ≈ 1,44×10^{−9} m / T_{e}[eV]<br>Distance où l'énergie coulombienne égale l'énergie thermique (collision « dure » à 90°).</div>
+<div class="f"><b>Longueur de Debye</b> : λ_{De} = √(ε₀k_{B}T_{e}/(n_{e}e²)) ≈ 7430 √(T_{e}[eV]/n_{e}[m^{−3}]) m<br>Distance d'écrantage d'une charge ; au-delà, le plasma est quasi neutre.</div>
+<div class="f"><b>Paramètre plasma</b> : N_{D} = (4/3)πλ_{De}^{3}n_{e}, nombre d'électrons dans la sphère de Debye.</div>
+<h4>Plasma non corrélé (idéal)</h4>
+<p><b>λ_{L} ≪ d ≪ λ_{De}, λ_{De} ≪ L, N_{D} ≫ 1</b></p>
+<ul>
+<li>λ_{L} ≪ d : l'énergie cinétique domine l'interaction entre voisins → plasma faiblement couplé.</li>
+<li>d ≪ λ_{De} (soit N_{D} ≫ 1) : beaucoup de particules participent à l'écrantage → comportement <b>collectif</b>.</li>
+<li>λ_{De} ≪ L (taille du système) : quasi-neutralité à l'échelle macroscopique.</li>
+</ul>
+<div class="c">Autour d'une charge test, le potentiel est écranté : φ(r) ∝ exp(−r/λ_{De})/r. On a aussi λ_{L}/λ_{De} ~ 1/N_{D} : les trois conditions sont liées.</div>`,
+    faits: [
+      ["Longueur de Debye", "λ_{De} = √(ε₀kT_{e}/(n_{e}e²))", "f"],
+      ["Longueur de Landau", "λ_{L} = e²/(4πε₀kT_{e})", "f"],
+      ["Paramètre plasma", "N_{D} = (4/3)πλ_{De}^{3}n_{e}", "f"],
+      ["Distance inter-électronique", "d = n_{e}^{−1/3}", "f"],
+      ["Formule pratique de λ_{De} (T en eV, n en m^{−3})", "7430 √(T_{e}/n_{e}) m", "v"],
+      ["Conditions d'un plasma idéal", "λ_{L} ≪ d ≪ λ_{De} ≪ L", "d"]
+    ],
+    qcm: [
+      { q: "Que représente N_{D} et pourquoi faut-il N_{D} ≫ 1 ?", r: ["Le nombre d'électrons dans la sphère de Debye : l'écrantage devient collectif", "Le nombre de collisions par période plasma : le plasma est collisionnel", "Le degré d'ionisation : le plasma est totalement ionisé", "Le rapport T_{e}/T_{i} : le plasma est hors équilibre"], e: "N_{D} ≫ 1 équivaut à d ≪ λ_{De} : beaucoup de particules participent à l'écrantage et le plasma est faiblement couplé." }
+    ]
+  },
+  {
+    id: "cm1-temps", titre: "Échelles de temps",
+    resume: "Fréquences plasma et cyclotron des électrons et des ions, lien λ_{De}·ω_{pe} = v_{th}.",
+    contenu: `
+<div class="f"><b>Fréquences plasma</b><br>ω_{pe} = √(n_{e}e²/(mε₀)), ω_{pi} = √(n_{i}e²/(Mε₀))<br>f_{pe} ≈ 8,98 √(n_{e}[m^{−3}]) Hz</div>
+<p>Fréquence naturelle d'oscillation d'une perturbation de densité électronique.</p>
+<div class="f"><b>Fréquences cyclotron</b><br>ω_{ce} = eB/m, ω_{ci} = eB/M ; f_{ce} ≈ 28 GHz par tesla</div>
+<p>Fréquence de giration autour d'une ligne de champ.</p>
+<ul>
+<li>M ≫ m : ω_{pi} ≪ ω_{pe} (rapport √(M/m) : 43 pour H⁺, 271 pour Ar⁺, 491 pour Xe⁺) et ω_{ci} ≪ ω_{ce} (rapport M/m).</li>
+<li>Les électrons rétablissent la quasi-neutralité en ~1/ω_{pe} ; les ions, plus lents, sont souvent supposés immobiles à cette échelle.</li>
+<li><b>λ_{De}ω_{pe} = √(kT_{e}/m) = v_{th,e}</b> : la longueur de Debye est la distance parcourue par un électron thermique en une période plasma (à 2π près).</li>
+<li>L'ionosphère (f_{pe} de quelques MHz) réfléchit les ondes radio de fréquence inférieure à f_{pe} : propagation HF à longue distance.</li>
+</ul>`,
+    faits: [
+      ["Pulsation plasma électronique", "ω_{pe} = √(n_{e}e²/(mε₀))", "f"],
+      ["Pulsation cyclotron électronique", "ω_{ce} = eB/m", "f"],
+      ["Fréquence plasma pratique", "f_{pe} ≈ 8,98 √n_{e} Hz", "v"],
+      ["Fréquence cyclotron électronique par tesla", "≈ 28 GHz", "v"],
+      ["Rapport ω_{pe}/ω_{pi} pour l'argon", "≈ 271", "v"],
+      ["Produit λ_{De}·ω_{pe}", "v_{th,e} = √(kT_{e}/m)", "f"]
+    ],
+    qcm: [
+      { q: "Pourquoi ω_{pi} ≪ ω_{pe} ?", r: ["Les deux ne diffèrent que par la masse, et M ≫ m", "Les ions sont moins nombreux que les électrons", "Les ions sont plus froids", "Les ions sont soumis au champ magnétique"], e: "ω_{pe}/ω_{pi} = √(M/m), soit 271 pour Ar⁺ : les ions répondent beaucoup plus lentement." },
+      { q: "Une onde radio de fréquence inférieure à f_{pe} de l'ionosphère…", r: ["est réfléchie", "est amplifiée", "traverse sans effet", "est convertie en onde acoustique"], e: "Sous f_{pe}, le plasma se comporte en conducteur : l'onde est réfléchie, d'où la propagation HF à longue distance." }
+    ]
+  },
+  {
+    id: "cm1-cinetique", titre: "Théorie cinétique",
+    resume: "Fonction de distribution, moments, équation de Boltzmann et distributions de Maxwell–Boltzmann.",
+    contenu: `
+<h4>Fonction de distribution</h4>
+<p>f(r, v, t) donne le nombre de particules dans l'espace des phases (6D) : dN = f d³r d³v. Les grandeurs macroscopiques sont ses <b>moments</b> :</p>
+<div class="f">n = ∫ f d³v · Γ = nu = ∫ v f d³v · w = ½m ∫ v² f d³v = (3/2)p + ½nmu²</div>
+<h4>Équation de Boltzmann</h4>
+<div class="f">∂f/∂t + v·∇_{r}f + (F/m)·∇_{v}f = (∂f/∂t)_{c}, avec F = q(E + v×B)</div>
+<ul>
+<li>Conservation dans l'espace des phases ; le second membre traduit créations (ionisation), destructions (recombinaison) et redistributions de vitesse.</li>
+<li>Couplée à Maxwell (E et B dépendent de n et j, donc de f) : description <b>auto-cohérente</b>, difficile à résoudre.</li>
+<li>Sans collisions : équation de <b>Vlasov</b> (la plupart des plasmas spatiaux).</li>
+</ul>
+<h4>Équilibre thermique : Maxwell–Boltzmann</h4>
+<div class="f">En vitesse : f(v) = n (m/2πkT)^{3/2} exp(−mv²/2kT)<br>En module : f_{s}(v) = n (m/2πkT)^{3/2} 4πv² exp(−mv²/2kT), maximum en v = √(2kT/m)<br>En énergie : f_{ε}(ε) = (2n/√π)(kT)^{−3/2} ε^{1/2} exp(−ε/kT), maximum en ε = kT/2</div>
+<div class="w"><b>Piège :</b> le facteur 4πv² (coquille sphérique) déplace le maximum de f_{s} loin de zéro, alors que f(v) est maximale en v = 0. Ne pas confondre distribution en vecteur vitesse et en module.</div>`,
+    faits: [
+      ["Équation de Boltzmann", "∂f/∂t + v·∇_{r}f + (F/m)·∇_{v}f = (∂f/∂t)_{c}", "f"],
+      ["Moment d'ordre 0 de f", "la densité n = ∫ f d³v", "d"],
+      ["Maximum de la distribution en module de vitesse", "v = √(2kT/m)", "f"],
+      ["Maximum de la distribution en énergie", "ε = kT/2", "f"],
+      ["Équation de Boltzmann sans collisions", "équation de Vlasov", "d"]
+    ],
+    qcm: [
+      { q: "Où est le maximum de la distribution maxwellienne en module de vitesse f_{s}(v) ?", r: ["En v = √(2kT/m)", "En v = 0", "En v = √(8kT/πm)", "En v = √(kT/m)"], e: "Le facteur 4πv² annule f_{s} en 0 et place le maximum en √(2kT/m)." }
+    ]
+  },
+  {
+    id: "cm1-flux", titre: "Moyennes maxwelliennes et flux aux parois",
+    resume: "Vitesse moyenne, densité d'énergie, flux aléatoire nv̄/4, flux avec barrière de potentiel, énergie 2kT par électron.",
+    contenu: `
+<div class="f"><b>Vitesse moyenne</b> : v̄ = √(8kT/(πm))<br><b>Densité d'énergie</b> : w = (3/2)nkT (énergie moyenne (3/2)kT par particule)</div>
+<p>Électrons à 30 000 K : v̄_{e} ≈ 10^{6} m/s. Ions Ar⁺ à 500 K : v̄_{i} ≈ 500 m/s.</p>
+<h4>Flux aléatoire sur une paroi</h4>
+<div class="f">Γ_{random} = n √(kT/(2πm)) = n v̄/4</div>
+<h4>Avec une chute de potentiel Δφ</h4>
+<p>Comme v̄_{e} ≫ v̄_{i}, les électrons partiraient bien plus vite. En régime permanent, électrons et ions sont créés et perdus au même rythme : le plasma est donc à un <b>potentiel plus élevé que la paroi</b>. Seuls les électrons avec v_{z} &gt; √(2eΔφ/m) franchissent la barrière.</p>
+<div class="f">Γ_{wall} = (n v̄/4) exp(−eΔφ/kT)<br>Q = Γ_{wall}(2kT + eΔφ) quittant le plasma ; Q_{w} = Γ_{wall}·2kT reçu par la paroi</div>
+<div class="w">Chaque électron qui s'échappe emporte <b>2kT</b> en moyenne, et non (3/2)kT : le flux sélectionne les particules rapides. L'énergie eΔφ est cédée au champ de la gaine.</div>
+<p class="muted">Utilisé pour les gaines (CM2), le potentiel flottant d'un satellite (CM5–6) et les modèles globaux.</p>`,
+    faits: [
+      ["Vitesse moyenne maxwellienne", "v̄ = √(8kT/(πm))", "f"],
+      ["Flux aléatoire sur une paroi", "Γ = n v̄/4", "f"],
+      ["Flux d'électrons à travers une barrière Δφ", "Γ = (n v̄/4) exp(−eΔφ/kT)", "f"],
+      ["Énergie moyenne emportée par électron à la paroi", "2kT", "v"],
+      ["Densité d'énergie d'un gaz maxwellien", "w = (3/2)nkT", "f"]
+    ],
+    qcm: [
+      { q: "Pourquoi le plasma est-il à un potentiel positif par rapport aux parois ?", r: ["Pour freiner les électrons, bien plus rapides que les ions, et égaliser les pertes", "Parce que les ions sont plus nombreux que les électrons", "Parce que les parois émettent des ions", "Parce que le champ magnétique piège les ions"], e: "v̄_{e} ≫ v̄_{i} : une chute de potentiel repousse la plupart des électrons pour égaliser les flux en régime permanent." },
+      { q: "Pourquoi un électron qui atteint la paroi emporte-t-il 2kT et non (3/2)kT ?", r: ["Le flux pondère chaque particule par v_{z} : les rapides sont surreprésentées", "Il gagne kT/2 en traversant la gaine", "Les collisions lui donnent de l'énergie", "C'est la moyenne sur deux dimensions"], e: "Les particules rapides atteignent plus souvent la paroi : le flux sélectionne la queue de distribution." }
+    ]
+  },
+  {
+    id: "cm1-collisions", titre: "Collisions",
+    resume: "Libre parcours moyen, fréquence et taux de collision ; collisions élastiques, ionisation, collisions coulombiennes (Spitzer).",
+    contenu: `
+<h4>Électron–neutre : expérience de faisceau</h4>
+<p>dΓ/Γ = −n_{g}σ dx ⟹ Γ = Γ₀ exp(−x/λ)</p>
+<div class="f">λ = 1/(n_{g}σ) (libre parcours moyen) · ν = n_{g}σv (fréquence) · K = σv (taux, m³/s)</div>
+<h4>Dans un plasma : moyenne sur la distribution</h4>
+<p>ν̄ = n_{g} ∫ σ(v) v f_{s}(v) dv. Argon : minimum de Ramsauer vers 0,2 eV, σ_{el} ~ 10^{−19} m² vers 10 eV, excitation 11,5 eV, ionisation 15,76 eV.</p>
+<ul>
+<li><b>Élastiques</b> (0,5–10 eV, σ̄_{el} constante) : ν_{m} = n_{g}σ̄_{el}v̄_{e}, K_{el} = σ̄_{el}v̄_{e}. Elles randomisent la quantité de mouvement.</li>
+<li><b>Ionisation</b> (section en marche) : ν_{iz} = n_{g}σ_{iz}v̄_{e}(1 + E_{i}/kT_{e}) e^{−E_{i}/kT_{e}} ≈ n_{g}K_{iz0} e^{−E_{i}/kT_{e}}</li>
+</ul>
+<div class="w">Seule la queue de la maxwellienne (ε &gt; E_{i}, avec E_{i}/kT_{e} ≈ 3–10) ionise : K_{iz} est <b>exponentiellement sensible à T_{e}</b>. Argon : K_{iz} passe de ~10^{−18} à ~10^{−14} m³/s entre 1,5 et 6 eV, alors que K_{el} reste ~10^{−14}–10^{−13} m³/s.</div>
+<h4>Collisions coulombiennes</h4>
+<p>Déflexion forte (χ ≈ π/2) : σ_{C} = πr₀² = e⁴/(16πε₀²m²v⁴). Les collisions à petit angle dominent : on multiplie par ln Λ, avec Λ = 12πn_{e}λ_{De}^{3} et ln Λ ≈ 10 au laboratoire.</p>
+<div class="f"><b>Fréquence électron–ion (Spitzer)</b><br>ν_{ei} = n_{i}e⁴ ln Λ/(16πε₀²m²v̄_{e}^{3}) · ν_{ei}/ν_{m} ≈ 20 n_{i}/n_{g}</div>
+<ul>
+<li>σ_{C} ∝ v^{−4} ⟹ ν_{ei} ∝ n T_{e}^{−3/2} : <b>plus un plasma est chaud et dilué, moins il est collisionnel</b> (plasmas spatiaux).</li>
+<li>Les collisions coulombiennes dominent dès que n_{i}/n_{g} dépasse ~5 %.</li>
+</ul>`,
+    faits: [
+      ["Libre parcours moyen", "λ = 1/(n_{g}σ)", "f"],
+      ["Fréquence de collision", "ν = n_{g}σv", "f"],
+      ["Coefficient de taux", "K = σv", "f"],
+      ["Taux d'ionisation (section en marche)", "ν_{iz} ≈ n_{g}K_{iz0} e^{−E_{i}/kT_{e}}", "f"],
+      ["Dépendance de ν_{ei} en densité et température", "ν_{ei} ∝ n T_{e}^{−3/2}", "f"],
+      ["Rapport ν_{ei}/ν_{m}", "≈ 20 n_{i}/n_{g}", "f"],
+      ["Seuil d'ionisation de l'argon", "15,76 eV", "v"],
+      ["Valeur typique de ln Λ au laboratoire", "≈ 10", "v"]
+    ],
+    qcm: [
+      { q: "Pourquoi le taux d'ionisation est-il si sensible à T_{e} ?", r: ["Seule la queue de distribution (ε > E_{i}) ionise, et sa population varie comme e^{−E_{i}/kT_{e}}", "La section efficace d'ionisation croît comme T_{e}^{3}", "Les ions chauffent avec T_{e}", "Le libre parcours moyen diminue avec T_{e}"], e: "E_{i}/kT_{e} vaut 3 à 10 : une petite variation de T_{e} change K_{iz} de plusieurs ordres de grandeur." },
+      { q: "Pourquoi les plasmas chauds et dilués sont-ils non collisionnels ?", r: ["σ_{C} ∝ v^{−4}, donc ν_{ei} ∝ n T_{e}^{−3/2}", "Les électrons y sont tous liés aux ions", "Le champ magnétique y bloque les collisions", "ln Λ y est nul"], e: "La fréquence de collision chute avec la température et la densité : dans le vent solaire, le libre parcours moyen est de l'ordre de 1 UA." },
+      { q: "À partir de quel degré d'ionisation les collisions électron–ion dominent-elles ?", r: ["Environ 5 %", "Environ 0,01 %", "Environ 50 %", "Uniquement à 100 %"], e: "ν_{ei}/ν_{m} ≈ 20 n_{i}/n_{g} dépasse 1 pour n_{i}/n_{g} ≳ 5 %." }
+    ]
+  },
+  {
+    id: "cm1-fluide", titre: "Théorie fluide",
+    resume: "Équations de continuité et de quantité de mouvement par moments de Boltzmann, fermeture, Poisson.",
+    contenu: `
+<p>On obtient les équations fluides en prenant les <b>moments</b> de l'équation de Boltzmann (intégration sur les vitesses après multiplication par 1, mv, ½mv²…).</p>
+<div class="f"><b>Continuité</b> (ordre 0) : ∂n/∂t + ∇·(nu) = S − L<br>gaz rare : S = n_{e}n_{g}K_{iz}, L = 0</div>
+<div class="f"><b>Quantité de mouvement</b> (ordre 1, non magnétisé)<br>nm[∂u/∂t + (u·∇)u] = nqE − ∇p − mun[ν_{m} + n_{g}K_{iz}]</div>
+<p>Inertie = force électrique − gradient de pression − frottement. Le terme n_{g}K_{iz} : les particules créées au repos doivent être accélérées (traînée effective).</p>
+<h4>Fermeture</h4>
+<ul>
+<li>Chaque moment fait apparaître le suivant (continuité → u, mouvement → p, énergie → flux de chaleur) : il faut <b>fermer</b> la hiérarchie.</li>
+<li>Fermeture <b>isotherme</b> (décharges basse pression) : p = nkT, ∇p = kT∇n.</li>
+<li>Relier E aux densités : Poisson, ∇·E = e(n_{i} − n_{e})/ε₀ (Maxwell si magnétisé) ⟹ au moins <b>deux fluides</b>.</li>
+<li>T_{e} et T_{i} : donnés, ou par une équation d'énergie.</li>
+</ul>
+<div class="c">Simulations fluides : électrons et ions séparés couplés par Poisson/Maxwell. <b>MHD</b> : un seul fluide pour les plasmas magnétisés non collisionnels (vent solaire, magnétosphère).</div>`,
+    faits: [
+      ["Équation de continuité", "∂n/∂t + ∇·(nu) = S − L", "f"],
+      ["Fermeture isotherme", "p = nkT, ∇p = kT∇n", "f"],
+      ["Équation de Poisson", "∇·E = e(n_{i} − n_{e})/ε₀", "f"],
+      ["Terme source d'ionisation", "S = n_{e}n_{g}K_{iz}", "f"]
+    ],
+    qcm: [
+      { q: "Pourquoi les équations fluides nécessitent-elles une fermeture ?", r: ["Chaque moment fait apparaître le moment d'ordre supérieur", "Les collisions rendent les équations non linéaires", "La quasi-neutralité impose n_{e} = n_{i}", "L'équation de Poisson n'a pas de solution"], e: "Continuité → u, mouvement → p, énergie → flux de chaleur : on tronque par une équation d'état (p = nkT par exemple)." }
+    ]
+  },
+  {
+    id: "cm1-global", titre: "Modèles globaux",
+    resume: "Bilans de particules et d'énergie intégrés sur le volume ; Tₑ fixé par pression, géométrie et gaz ; n ∝ puissance.",
+    contenu: `
+<p>On intègre les équations fluides sur tout le volume V (parois de surface A). Plasma simple : deux équations pour n̄_{e} et T_{e}.</p>
+<div class="f"><b>Bilan de particules</b><br>dn̄_{e}/dt = n̄_{e}n_{g}K_{iz}(T_{e}) − Γ̄_{wall}A/V</div>
+<div class="f"><b>Bilan d'énergie des électrons</b><br>d/dt((3/2)n̄_{e}kT_{e}) = P_{abs} − P_{loss}<br>P_{loss,bound} = (2kT_{e} + eΔφ)Γ_{wall}A/V<br>P_{loss,coll} = n̄_{e}n_{g}[K_{iz}ε_{iz} + K_{exc}ε_{exc} + (3m/M)K_{el}kT_{e}]</div>
+<p>La puissance électrique est presque entièrement absorbée par les électrons ; pertes aux parois et en volume (le transfert élastique est faible car m/M est petit).</p>
+<h4>Raisonnement à savoir refaire</h4>
+<ol>
+<li>Un modèle de transport (CM2) donne Γ̄_{wall} ∝ n̄_{e}.</li>
+<li>En régime permanent : n_{g}K_{iz}(T_{e}) = Γ̄_{wall}A/(n̄_{e}V) ; n̄_{e} se simplifie. <b>T_{e} ne dépend que de la pression, des dimensions et du gaz</b>, pas de la puissance.</li>
+<li>T_{e} fixé : le bilan d'énergie est linéaire en n̄_{e} ⟹ <b>densité ∝ puissance absorbée</b>.</li>
+<li>P_{abs} dépend du mode d'excitation (DC, RF capacitif, inductif…) et de la géométrie.</li>
+</ol>`,
+    faits: [
+      ["Bilan de particules d'un modèle global", "dn̄_{e}/dt = n̄_{e}n_{g}K_{iz} − Γ̄_{wall}A/V", "f"],
+      ["Pertes d'énergie aux parois", "(2kT_{e} + eΔφ)Γ_{wall}A/V", "f"],
+      ["Ce qui fixe T_{e} en régime permanent", "pression, dimensions et gaz", "d"],
+      ["Dépendance de la densité avec la puissance", "n̄_{e} ∝ P_{abs}", "d"]
+    ],
+    qcm: [
+      { q: "Dans un modèle global stationnaire, de quoi dépend T_{e} ?", r: ["De la pression, de la géométrie et du gaz, pas de la puissance", "Uniquement de la puissance absorbée", "Du mode d'excitation (RF ou DC)", "De la densité électronique"], e: "Le bilan de particules donne n_{g}K_{iz}(T_{e}) = Γ̄_{wall}A/(n̄_{e}V), où n̄_{e} se simplifie." }
+    ]
+  },
+  {
+    id: "cm1-memo", titre: "Mémo : constantes et ordres de grandeur",
+    resume: "Constantes physiques, formules pratiques et paramètres de cinq plasmas types.",
+    contenu: `
+<table><tr><th>Constante</th><th>Valeur</th></tr>
+<tr><td>e</td><td>1,602×10^{−19} C</td></tr>
+<tr><td>m (électron)</td><td>9,109×10^{−31} kg</td></tr>
+<tr><td>m_{p} ≈ 1 u</td><td>1,673×10^{−27} kg</td></tr>
+<tr><td>ε₀</td><td>8,854×10^{−12} F/m</td></tr>
+<tr><td>k_{B}</td><td>1,381×10^{−23} J/K</td></tr>
+<tr><td>1 eV</td><td>11 604 K</td></tr>
+<tr><td>e²/(4πε₀)</td><td>1,44×10^{−9} eV·m</td></tr>
+<tr><td>M/m (Ar⁺ / Xe⁺)</td><td>≈ 73 000 / 241 000</td></tr></table>
+<h4>Formules pratiques</h4>
+<ul><li>λ_{De} ≈ 7430 √(T_{e}/n_{e}) m (eV, m^{−3})</li><li>f_{pe} ≈ 8,98 √n_{e} Hz</li><li>f_{ce} ≈ 28 GHz × B[T]</li><li>v̄_{e} ≈ 6,7×10^{5} √T_{e} m/s</li><li>λ_{L} ≈ 1,44×10^{−9}/T_{e} m</li></ul>
+<h4>Plasmas types</h4>
+<table><tr><th>Plasma</th><th>n_{e} (m^{−3})</th><th>T_{e}</th><th>λ_{De}</th><th>f_{pe}</th></tr>
+<tr><td>Vent solaire</td><td>5×10^{6}</td><td>10 eV</td><td>10 m</td><td>20 kHz</td></tr>
+<tr><td>Ionosphère F</td><td>10^{12}</td><td>0,1 eV</td><td>2 mm</td><td>9 MHz</td></tr>
+<tr><td>Décharge RF</td><td>10^{16}</td><td>3 eV</td><td>130 µm</td><td>0,9 GHz</td></tr>
+<tr><td>Propulseur de Hall</td><td>10^{18}</td><td>20 eV</td><td>33 µm</td><td>9 GHz</td></tr>
+<tr><td>Tokamak</td><td>10^{20}</td><td>10 keV</td><td>74 µm</td><td>90 GHz</td></tr></table>
+<p>N_{D} : ~10^{10} (vent solaire), ~10^{5} (ionosphère, décharges, Hall), ~10^{8} (tokamak).</p>`,
+    faits: [
+      ["1 eV exprimé en kelvins", "11 604 K", "v"],
+      ["Longueur de Debye dans le vent solaire", "≈ 10 m", "v"],
+      ["Longueur de Debye dans un propulseur de Hall", "≈ 33 µm", "v"],
+      ["Fréquence plasma de l'ionosphère F", "≈ 9 MHz", "v"],
+      ["Fréquence plasma d'un tokamak", "≈ 90 GHz", "v"]
+    ],
+    qcm: []
+  }
+  ]
+},
+{
+  id: "cm2", code: "CM2", titre: "Électrodynamique, gaines et transport", couleur: "#2fd3a8",
+  sousTitre: "Plasmas non magnétisés : ondes, gaines, facteur h",
+  fiches: [
+  {
+    id: "cm2-ohm", titre: "Loi d'Ohm et circuit équivalent",
+    resume: "Conductivité σ_{p}, loi d'Ohm généralisée, résistance et inductance d'une tranche de plasma.",
+    contenu: `
+<p>Le mouvement des charges sous un champ se lit comme un <b>courant</b> (conductivité, basse fréquence) ou une <b>polarisation</b> (permittivité, haute fréquence). Les électrons, très légers, portent l'essentiel du courant : l'électrodynamique d'un plasma non magnétisé est contrôlée par les électrons.</p>
+<div class="f">ν_{eff} = ν_{m} + n_{g}K_{iz} · σ_{p} = n_{e}e²/(mν_{eff}) · J_{e} = −en_{e}u_{e}</div>
+<div class="f"><b>Loi d'Ohm généralisée</b><br>J_{e} = σ_{p}E + (e/(mν_{eff}))∇p_{e} + (en_{e}/ν_{eff})[∂u_{e}/∂t + (u_{e}·∇)u_{e}]</div>
+<p>Courant de déplacement négligé à basse fréquence. Plasma uniforme, variations lentes : J = σ_{p}E.</p>
+<h4>Tranche de plasma (épaisseur d, surface A, sans gradients)</h4>
+<p>J_{e} = σ_{p}E − (1/ν_{eff})∂J_{e}/∂t ⟹ V_{p} = L_{p} dI_{e}/dt + R_{p}I_{e}</p>
+<div class="f">R_{p} = d/(σ_{p}A) (collisions) · L_{p} = R_{p}/ν_{eff} = md/(n_{e}e²A) (inertie des électrons)</div>
+<p>ω ≪ ν_{eff} : plasma résistif ; à haute fréquence l'inductance domine. En décharge RF, on ajoute les capacités des gaines en série.</p>`,
+    faits: [
+      ["Conductivité DC d'un plasma", "σ_{p} = n_{e}e²/(mν_{eff})", "f"],
+      ["Inductance d'une tranche de plasma", "L_{p} = md/(n_{e}e²A)", "f"],
+      ["Résistance d'une tranche de plasma", "R_{p} = d/(σ_{p}A)", "f"],
+      ["Origine physique de L_{p}", "l'inertie des électrons", "d"],
+      ["Fréquence de collision effective", "ν_{eff} = ν_{m} + n_{g}K_{iz}", "f"]
+    ],
+    qcm: [
+      { q: "D'où vient l'inductance L_{p} d'une tranche de plasma ?", r: ["De l'inertie des électrons", "Des collisions électron–neutre", "Du champ magnétique terrestre", "Des ions qui traversent la gaine"], e: "L_{p} = md/(n_{e}e²A) ne dépend pas des collisions : elle vient de la masse des électrons. R_{p} vient des collisions." },
+      { q: "Pourquoi le courant d'un plasma non magnétisé est-il porté par les électrons ?", r: ["Leur masse est environ 10^{5} fois plus faible que celle des ions", "Ils sont plus nombreux que les ions", "Les ions sont neutralisés par les parois", "Les électrons ne subissent pas de collisions"], e: "Pour un même champ, leur vitesse, donc le courant qu'ils portent, est bien plus grande." }
+    ]
+  },
+  {
+    id: "cm2-permittivite", titre: "Permittivité à haute fréquence",
+    resume: "Linéarisation, permittivité relative ε_{p} = 1 − ω_{pe}²/[ω(ω − iν)], équivalence avec la conductivité.",
+    contenu: `
+<p>Pour de petites perturbations on <b>linéarise</b> (n_{e} = n_{e0} + ñ_{e}, ñ_{e} ≪ n_{e0}) et on cherche des solutions en exp i(ωt − kz) : ∂/∂t → iω, ∂/∂z → −ik.</p>
+<ol>
+<li>Mouvement linéarisé : ũ = −e Ẽ/(m(iω + ν_{eff})).</li>
+<li>Courant total = déplacement + conduction : J̃ = iωε₀Ẽ − en_{e}ũ.</li>
+<li>Soit J̃ = iωε₀ε_{p}Ẽ.</li>
+</ol>
+<div class="f"><b>Permittivité relative</b><br>ε_{p} = 1 − ω_{pe}²/(ω(ω − iν_{eff}))<br>Sans collisions : ε_{p} = 1 − ω_{pe}²/ω², négative pour ω &lt; ω_{pe}</div>
+<div class="c">Avec σ(ω) = n_{e}e²/(m(ν_{eff} + iω)) : ε_{p} = 1 + σ(ω)/(iωε₀). À ω → 0, on retrouve σ_{p}.</div>`,
+    faits: [
+      ["Permittivité relative d'un plasma collisionnel", "ε_{p} = 1 − ω_{pe}²/(ω(ω − iν_{eff}))", "f"],
+      ["Permittivité d'un plasma sans collisions", "ε_{p} = 1 − ω_{pe}²/ω²", "f"],
+      ["Lien conductivité–permittivité", "ε_{p} = 1 + σ(ω)/(iωε₀)", "f"]
+    ],
+    qcm: [
+      { q: "Pour ω < ω_{pe} dans un plasma sans collisions, ε_{p} est…", r: ["négative", "égale à 1", "comprise entre 0 et 1", "infinie"], e: "ε_{p} = 1 − ω_{pe}²/ω² < 0 : l'indice est imaginaire, l'onde ne se propage pas." }
+    ]
+  },
+  {
+    id: "cm2-ondes-em", titre: "Ondes électromagnétiques et épaisseur de peau",
+    resume: "ω² = ω_{pe}² + k²c², coupure à ω_{pe}, conducteur à basse fréquence, diélectrique à haute fréquence.",
+    contenu: `
+<div class="f"><b>Relation de dispersion</b> (PC2)<br>ε_{p} = n_{ref}² = k²c²/ω² ⟹ sans collisions : ω² = ω_{pe}² + k²c²</div>
+<p><b>Le plasma est un conducteur à basse fréquence et un diélectrique à haute fréquence.</b></p>
+<ul>
+<li>ω ≪ ω_{pe} : l'onde est absorbée dans l'<b>épaisseur de peau</b> δ = c/(ω n_{imag}) ≈ c/ω_{pe}.</li>
+<li>ω ≫ ω_{pe} : l'onde se propage (diagnostics micro-ondes, interférométrie, réflectométrie).</li>
+</ul>
+<h4>Ordres de grandeur</h4>
+<ul>
+<li>Propulseur RF à 13,56 MHz, n_{e} ~ 10^{17} m^{−3} : f_{pe} ≈ 2,8 GHz ≫ 13,56 MHz. Le plasma est conducteur ; puissance déposée dans δ = c/ω_{pe} ≈ 1,7 cm.</li>
+<li>Densité de coupure : n_{c} = ε₀mω²/e² ≈ 1,24×10^{−2} f² m^{−3} ; à 2,45 GHz, n_{c} ≈ 7×10^{16} m^{−3}.</li>
+<li>Ionosphère (f_{pe} de quelques MHz) : réfléchit la HF, laisse passer le GPS (1,2–1,6 GHz).</li>
+</ul>
+<div class="c">Avec B₀ (CM3), les ondes se propagent dans tout le spectre : Alfvén sous ω_{ci}, hélicons/sifflements entre ω_{ci} et ω_{ce}, coupures ω_{co,L} et ω_{co,R} autour de ω_{pe}.</div>`,
+    faits: [
+      ["Relation de dispersion des ondes EM dans un plasma", "ω² = ω_{pe}² + k²c²", "f"],
+      ["Épaisseur de peau", "δ ≈ c/ω_{pe}", "f"],
+      ["Densité de coupure", "n_{c} = ε₀mω²/e²", "f"],
+      ["Densité de coupure à 2,45 GHz", "≈ 7×10^{16} m^{−3}", "v"],
+      ["Épaisseur de peau pour n_{e} = 10^{17} m^{−3}", "≈ 1,7 cm", "v"]
+    ],
+    qcm: [
+      { q: "Une onde à 13,56 MHz pénètre-t-elle un plasma à 10^{17} m^{−3} ?", r: ["Non : elle est absorbée sur ~1,7 cm (épaisseur de peau)", "Oui, sans atténuation", "Oui, mais avec un indice supérieur à 1", "Elle est convertie en onde acoustique ionique"], e: "f_{pe} ≈ 2,8 GHz ≫ 13,56 MHz : ε_{p} < 0, l'onde est évanescente sur δ = c/ω_{pe}." }
+    ]
+  },
+  {
+    id: "cm2-ondes-es", titre: "Ondes électrostatiques",
+    resume: "Ondes plasma électroniques (Bohm–Gross) et acoustiques ioniques ; vitesse du son ionique = vitesse de Bohm.",
+    contenu: `
+<ul><li><b>Ondes EM</b> : échange d'énergie entre champs électrique et magnétique.</li><li><b>Ondes électrostatiques</b> : échange entre champ électrique et <b>énergie thermique</b> ; perturbations le long de la propagation (longitudinales).</li></ul>
+<div class="f"><b>Ondes plasma électroniques</b> (ω ≫ ω_{pi}, ions immobiles)<br>ω² = ω_{pe}² + k²v_{e}², v_{φ} = v_{e}(1 + 1/(k²λ_{D}²))^{1/2}<br>Grand k : vitesse v_{e} ; petit k : fréquence ω_{pe}</div>
+<div class="f"><b>Ondes acoustiques ioniques</b> (basse fréquence)<br>ω² = ω_{pi}²(1 + 1/(k²λ_{D}²))^{−1}, v_{φ} ≈ (kT_{e}/M)^{1/2}<br>Grand k : fréquence ω_{pi} ; petit k : vitesse constante = <b>vitesse de Bohm</b></div>
+<p>Comportements miroirs : λ_{D}ω_{pe} = v_{e} et λ_{D}ω_{pi} = u_{B}.</p>
+<div class="w">Ici (isotherme) v_{e} = (kT_{e}/m)^{1/2}. La forme historique ω² = ω_{pe}² + 3k²kT_{e}/m correspond à une fermeture adiabatique 1D.</div>`,
+    faits: [
+      ["Relation de Bohm–Gross (isotherme)", "ω² = ω_{pe}² + k²v_{e}²", "f"],
+      ["Vitesse des ondes acoustiques ioniques à petit k", "c_{s} = (kT_{e}/M)^{1/2}", "f"],
+      ["Acoustique ionique à grand k", "ω → ω_{pi}", "d"],
+      ["Onde plasma électronique à petit k", "ω → ω_{pe}", "d"]
+    ],
+    qcm: [
+      { q: "Quel est le lien entre l'onde acoustique ionique et le critère de Bohm ?", r: ["À petit k, elle se propage à (kT_{e}/M)^{1/2}, la vitesse de Bohm", "Elles ont la même fréquence ω_{pe}", "Le critère de Bohm interdit ces ondes", "Aucun : l'une est électromagnétique, l'autre non"], e: "Les ions entrent dans la gaine à la vitesse du son ionique c_{s} = u_{B}." }
+    ]
+  },
+  {
+    id: "cm2-gaine", titre: "Plasma borné et gaine",
+    resume: "Cœur quasi neutre, gaines de charge d'espace ; pourquoi une paroi isolée se charge négativement.",
+    contenu: `
+<p>Un plasma borné : cœur <b>quasi neutre</b> (n_{e} = n_{i}) entouré de <b>gaines de charge d'espace</b> (n_{i} &gt; n_{e}). Le plasma, conducteur en continu, ne supporte pas de champ intense dans son volume : les forts champs sont dans les gaines.</p>
+<h4>Pourquoi une paroi isolée se charge négativement</h4>
+<div class="f">J_{e} = ¼en_{e}v̄_{e} = en_{e}√(kT_{e}/(2πm)) · J_{i} = ¼en_{i}v̄_{i} = en_{i}√(kT_{i}/(2πM))</div>
+<ol>
+<li>m ≪ M et T_{e} ≫ T_{i} : J_{e} ≫ J_{i}, l'objet accumule des électrons.</li>
+<li>Il devient négatif : électrons repoussés, ions accélérés.</li>
+<li>Régime permanent quand les flux s'égalisent : <b>potentiel flottant</b>, inférieur au potentiel plasma.</li>
+</ol>
+<p>Profil type (argon, paroi flottante) : la gaine fait quelques λ_{De} ; la <b>prégaine</b>, quasi neutre, est beaucoup plus longue. Le potentiel chute de ~0,5 kT_{e}/e dans la prégaine puis de ~4,7 kT_{e}/e dans la gaine.</p>`,
+    faits: [
+      ["Densité de courant électronique aléatoire", "J_{e} = ¼en_{e}v̄_{e}", "f"],
+      ["Épaisseur typique d'une gaine", "quelques λ_{De}", "v"],
+      ["Relation des densités dans une gaine", "n_{i} > n_{e}", "d"]
+    ],
+    qcm: [
+      { q: "Pourquoi une sonde flottante se charge-t-elle négativement ?", r: ["Le flux aléatoire d'électrons est bien plus grand que celui des ions", "Elle émet des ions positifs", "Les ions sont plus rapides que les électrons", "Le plasma est chargé négativement"], e: "m ≪ M et T_{e} ≫ T_{i} : la sonde accumule des électrons jusqu'à les repousser assez pour égaliser les flux." }
+    ]
+  },
+  {
+    id: "cm2-debye", titre: "Écrantage de Debye",
+    resume: "Équilibre de Boltzmann des électrons et potentiel en exp(−x/λ_{De}) pour une petite perturbation.",
+    contenu: `
+<p>Petite perturbation négative à une paroi (plasma à φ = 0) : ions attirés, électrons repoussés.</p>
+<ol>
+<li>Électrons sans inertie ni collisions, isothermes : kT_{e} dn_{e}/dx = n_{e}e dφ/dx.</li>
+<li><b>Équilibre de Boltzmann</b> : n_{e}(x) = n_{e0} exp(eφ/kT_{e}).</li>
+<li>Ions immobiles, petite perturbation : ρ ≈ −e²n_{e0}φ/kT_{e}.</li>
+<li>Poisson : d²φ/dx² = φ/λ_{De}².</li>
+</ol>
+<div class="f">φ(x) = φ₀ exp(−x/λ_{De}), λ_{De} = √(ε₀kT_{e}/(n_{e0}e²))</div>`,
+    faits: [
+      ["Équilibre de Boltzmann des électrons", "n_{e} = n_{e0} exp(eφ/kT_{e})", "f"],
+      ["Potentiel écranté près d'une paroi (petite perturbation)", "φ = φ₀ exp(−x/λ_{De})", "f"],
+      ["Équation de Poisson linéarisée de l'écrantage", "d²φ/dx² = φ/λ_{De}²", "f"]
+    ],
+    qcm: [
+      { q: "Quelles hypothèses mènent à l'équilibre de Boltzmann des électrons ?", r: ["Électrons isothermes, sans inertie ni collisions", "Électrons froids et ions mobiles", "Plasma magnétisé et collisionnel", "Ions isothermes et électrons immobiles"], e: "Le gradient de pression équilibre alors la force électrique : n_{e} = n_{e0} exp(eφ/kT_{e})." }
+    ]
+  },
+  {
+    id: "cm2-child", titre: "Loi de Child–Langmuir",
+    resume: "Gaine sans électrons sous forte tension : J ∝ V^{3/2}/s² ; épaisseur de gaine et limite des grilles d'extraction.",
+    contenu: `
+<p>Grande chute de potentiel V₀ : n_{e} ≈ 0 dans la gaine. Hypothèses : T_{i} négligeable, pas de collisions, ions au repos en φ = 0 ; φ = φ' = 0 en x = s, φ(0) = −V₀.</p>
+<ol>
+<li>Énergie : ½Mu² + eφ = 0.</li>
+<li>Continuité : J_{i} = en_{i}(x)u(x) constant.</li>
+<li>n_{i} = (J_{i}/e)(−2eφ/M)^{−1/2} ; Poisson : φ'' = −(J_{i}/ε₀)(−2eφ/M)^{−1/2}.</li>
+<li>Multiplier par φ' et intégrer deux fois.</li>
+</ol>
+<div class="f"><b>Child–Langmuir</b> (PC2)<br>J_{i} = (4/9)ε₀(2e/M)^{1/2} V₀^{3/2}/s²</div>
+<ul>
+<li><b>Gaine de plasma</b> : J_{i} imposé par le plasma (= en_{s}u_{B}), s libre ⟹ s ∝ V₀^{3/4} ; s = (√2/3)λ_{Ds}(2eV₀/kT_{e})^{3/4}. La gaine s'épaissit quand la tension augmente.</li>
+<li><b>Grilles d'extraction</b> (CM8) : s fixé, la loi donne le <b>courant maximal</b> extractible. Xe, 1000 V, 1 mm : ≈ 150 A/m² = 15 mA/cm².</li>
+</ul>`,
+    faits: [
+      ["Loi de Child–Langmuir", "J = (4/9)ε₀(2e/M)^{1/2} V₀^{3/2}/s²", "f"],
+      ["Épaisseur d'une gaine à J_{i} fixé", "s ∝ V₀^{3/4}", "f"],
+      ["Courant max entre grilles (Xe, 1000 V, 1 mm)", "≈ 15 mA/cm²", "v"],
+      ["Épaisseur de gaine de Child", "s = (√2/3)λ_{Ds}(2eV₀/kT_{e})^{3/4}", "f"]
+    ],
+    qcm: [
+      { q: "Que devient l'épaisseur d'une gaine quand on double la tension (courant fixé par le plasma) ?", r: ["Elle est multipliée par 2^{3/4} ≈ 1,68", "Elle double", "Elle est divisée par 2", "Elle ne change pas"], e: "Child–Langmuir avec J_{i} fixé donne s ∝ V₀^{3/4}." },
+      { q: "Comment le courant maximal entre grilles dépend-il de la masse des ions ?", r: ["En M^{−1/2} : moins de courant pour les ions lourds", "En M^{1/2}", "Il n'en dépend pas", "En M^{−2}"], e: "J_{max} ∝ (2e/M)^{1/2} V₀^{3/2}/s²." }
+    ]
+  },
+  {
+    id: "cm2-bohm", titre: "Critère de Bohm",
+    resume: "Les ions entrent dans la gaine au moins à u_{B} = √(kTₑ/M) ; flux à la paroi n_{s} u_{B} ; prégaine.",
+    contenu: `
+<p>Ions entrant à u_{s} au bord de gaine (n_{is} = n_{es} = n_{s}) :</p>
+<p>ρ = en_{s}[(1 − 2eφ/(Mu_{s}²))^{−1/2} − exp(eφ/kT_{e})]</p>
+<p>Gaine monotone ⟹ ρ ≥ 0 pour φ &lt; 0, soit dρ/dφ ≤ 0 près de 0. Au 1er ordre : ρ ≈ e²n_{s}φ[1/(Mu_{s}²) − 1/kT_{e}].</p>
+<div class="f"><b>Critère de Bohm</b> (1949, PC2)<br>u_{s} ≥ u_{B} = (kT_{e}/M)^{1/2} · Γ_{wall} = n_{s}u_{B}</div>
+<p>Vitesse de Bohm = vitesse acoustique ionique. Argon à 3 eV : u_{B} ≈ 2700 m/s ; xénon à 20 eV : ≈ 3800 m/s.</p>
+<div class="c"><b>Prégaine</b> : région quasi neutre où les ions sont accélérés jusqu'à u_{B} ; le potentiel y chute de kT_{e}/2e, d'où n_{s} = n₀e^{−1/2} ≈ 0,61 n₀ (sans collisions).</div>`,
+    faits: [
+      ["Critère de Bohm", "u_{s} ≥ u_{B} = (kT_{e}/M)^{1/2}", "f"],
+      ["Flux d'ions à la paroi", "Γ = n_{s}u_{B}", "f"],
+      ["Densité au bord de gaine (sans collisions)", "n_{s} ≈ 0,61 n₀", "v"],
+      ["Vitesse de Bohm pour l'argon à 3 eV", "≈ 2700 m/s", "v"],
+      ["Chute de potentiel dans la prégaine", "kT_{e}/2e", "v"]
+    ],
+    qcm: [
+      { q: "Que vaut la densité au bord de gaine dans la limite sans collisions ?", r: ["≈ 0,61 n₀", "≈ 0,5 n₀", "≈ n₀", "≈ 0,1 n₀"], e: "Chute kT_{e}/2e dans la prégaine et équilibre de Boltzmann : n_{s} = n₀e^{−1/2}." }
+    ]
+  },
+  {
+    id: "cm2-flottant", titre: "Potentiel flottant et émission secondaire",
+    resume: "V_{f} = (kTₑ/2e) ln(2πm/M) ; corrections par émission d'électrons secondaires induite par ions ou électrons.",
+    contenu: `
+<p>Égalité des flux à la paroi : (n_{s}v̄_{e}/4) exp(eV_{f}/kT_{e}) = n_{s}u_{B}.</p>
+<div class="f"><b>Potentiel flottant</b> (PC2)<br>V_{f} = (kT_{e}/2e) ln(2πm/M)</div>
+<p>Tout objet plongé dans un plasma (satellite…) prend ce potentiel, négatif par rapport au plasma : V_{f} ≈ −2,8 T_{e} (H), −4,7 T_{e} (Ar), −5,3 T_{e} (Xe), T_{e} en volts.</p>
+<h4>Émission d'électrons secondaires (SEE)</h4>
+<p>Sous impact d'ions, d'électrons, de métastables ou de photons.</p>
+<div class="f"><b>SEE par les ions</b> (Γ_{see} = γ_{see}n_{s}u_{B})<br>V_{f} = (kT_{e}/2e) ln(2πm(1 + γ_{see})²/M)</div>
+<div class="f"><b>SEE par les électrons</b> σ̄_{see} = σ₀ + (1 − σ₀)·2T_{e}/ε*<br>V_{f} = (kT_{e}/2e) ln(2πm/(M(1 − σ̄_{see})²))</div>
+<div class="w">Les électrons émis compensent une partie du courant incident : |V_{f}| diminue. Effet modéré pour la SEE ionique, fort pour la SEE électronique : V_{f} remonte vers 0 quand σ̄_{see} → 1 (vers 22,5 eV pour σ₀ = 0,5, ε* = 45 eV). Le modèle n'est alors plus valable (gaine limitée par la charge d'espace). Enjeu majeur pour les céramiques des propulseurs de Hall.</div>`,
+    faits: [
+      ["Potentiel flottant (sans SEE)", "V_{f} = (kT_{e}/2e) ln(2πm/M)", "f"],
+      ["Potentiel flottant avec SEE ionique", "V_{f} = (kT_{e}/2e) ln(2πm(1 + γ)²/M)", "f"],
+      ["V_{f} pour l'argon (T_{e} en volts)", "≈ −4,7 T_{e}", "v"],
+      ["V_{f} pour le xénon (T_{e} en volts)", "≈ −5,3 T_{e}", "v"],
+      ["Rendement SEE électronique moyen", "σ̄ = σ₀ + (1 − σ₀)·2T_{e}/ε*", "f"]
+    ],
+    qcm: [
+      { q: "Que vaut V_{f} pour un plasma de xénon à T_{e} = 10 eV, sans SEE ?", r: ["≈ −53 V", "≈ −10 V", "≈ −5,3 V", "≈ −120 V"], e: "V_{f} = 5 × ln(2πm/M) = 5 × (−10,55) ≈ −53 V." },
+      { q: "Pourquoi l'émission secondaire par impact électronique réduit-elle |V_{f}| ?", r: ["Le courant électronique net est réduit d'un facteur (1 − σ̄_{see})", "Elle augmente la température des ions", "Elle rend la paroi conductrice", "Elle supprime la prégaine"], e: "La paroi a moins besoin de repousser les électrons ; quand σ̄_{see} → 1, V_{f} → 0." }
+    ]
+  },
+  {
+    id: "cm2-transport", titre: "Régimes de transport",
+    resume: "Facteur h = n_{s}/n₀ ; Tonks–Langmuir, Godyak, Schottky ; diffusion ambipolaire.",
+    contenu: `
+<div class="f"><b>Facteur h</b> : h_{l} = n_{s}/n₀, Γ_{wall} = n_{s}u_{B} = h_{l}n₀u_{B}</div>
+<p>Point fondamental pour modéliser les propulseurs et dispositifs basse pression. On part de la continuité (S = n_{e}n_{g}K_{iz}) et du mouvement isotherme ; l'importance de chaque terme dépend de la pression.</p>
+<table><tr><th>Cas</th><th>Termes gardés</th></tr>
+<tr><td>Électrons, basse p</td><td>champ + pression (Boltzmann)</td></tr>
+<tr><td>Électrons, haute p</td><td>champ + pression + frottement</td></tr>
+<tr><td>Ions, Tonks–Langmuir</td><td>convection + champ</td></tr>
+<tr><td>Ions, Godyak</td><td>convection + champ + frottement non linéaire</td></tr>
+<tr><td>Ions, Schottky</td><td>champ + frottement</td></tr></table>
+<p class="muted">Régime permanent partout ; ∇p_{i} négligé car T_{i} ≪ T_{e}.</p>
+<ul>
+<li><b>Tonks–Langmuir</b> (1929, basse pression, λ_{i} ≳ l) : ions créés au repos puis accélérés sans collision ; profil plat au centre ; h_{l} ≈ 0,5.</li>
+<li><b>Godyak</b> (pression intermédiaire, λ_{i} ≤ l) : frottement non linéaire ν_{m}(u_{i}) = πu_{i}/(2λ_{i}).</li>
+<li><b>Schottky</b> (1924, haute pression, diffusion ambipolaire, PC2) : le champ ambipolaire égalise les flux d'électrons et d'ions.</li>
+</ul>
+<div class="f">n(x) = n₀cos βx, β = (n_{g}K_{iz}/D_{a})^{1/2} ≈ π/l<br>D_{a} = (μ_{i}D_{e} + μ_{e}D_{i})/(μ_{i} + μ_{e}) ≈ μ_{i}kT_{e}/e</div>
+<p>Schottky suppose n = 0 à la paroi et ignore les gaines. Argon, l ≈ 3 cm : profils plats (n_{s}/n₀ de 0,5 à 0,3) à basse et moyenne pression, cosinus à ~30 Pa.</p>`,
+    faits: [
+      ["Définition du facteur h", "h_{l} = n_{s}/n₀", "d"],
+      ["Profil de densité de Schottky", "n(x) = n₀cos(πx/l)", "f"],
+      ["Coefficient de diffusion ambipolaire (T_{e} ≫ T_{i})", "D_{a} ≈ μ_{i}kT_{e}/e", "f"],
+      ["Régime de transport à basse pression", "Tonks–Langmuir", "d"],
+      ["Régime de transport à haute pression", "Schottky (diffusion ambipolaire)", "d"],
+      ["Frottement non linéaire de Godyak", "ν_{m}(u_{i}) = πu_{i}/(2λ_{i})", "f"]
+    ],
+    qcm: [
+      { q: "Quel modèle de transport utilise un frottement non linéaire en vitesse ?", r: ["Godyak", "Tonks–Langmuir", "Schottky", "Child–Langmuir"], e: "Godyak (pression intermédiaire) : ν_{m}(u_{i}) = πu_{i}/(2λ_{i})." }
+    ]
+  },
+  {
+    id: "cm2-hfactor", titre: "Facteur h et température électronique",
+    resume: "Formule heuristique de h_{l} ; Tₑ fixé par la pression via le bilan de particules ; facteur h généralisé.",
+    contenu: `
+<div class="f"><b>Formule heuristique 1D</b> (Chabert &amp; Braithwaite)<br>h_{l} ≈ 0,86[3 + ½(l/λ_{i}) + (1/5)(T_{i}/T_{e})(l/λ_{i})²]^{−1/2}</div>
+<p>Elle raccorde les trois régimes : plateau 0,86/√3 ≈ 0,5 à basse pression, décroissance à haute pression. Pour l = 3 cm dans l'argon, l/λ_{i} = 1 et 100 correspondent à 0,13 et 13 Pa.</p>
+<h4>Retour au modèle global</h4>
+<ol>
+<li>Bilan de particules : dn̄_{e}/dt = n̄_{e}n_{g}K_{iz} − Γ̄_{wall}A/V.</li>
+<li>1D (A/V = 2/l), régime permanent : n̄_{e}n_{g}K_{iz}l = 2h_{l}n₀u_{B}.</li>
+<li>K_{iz} = K_{iz0}exp(−eε_{iz}/kT_{e}) et n̄_{e} ≈ n₀.</li>
+</ol>
+<div class="f">kT_{e}/e = ε_{iz}[ln(l n_{g}K_{iz0}/(2h_{l}u_{B}))]^{−1}</div>
+<p>L'approximation n̄_{e} = n₀ est atténuée par le logarithme. T_{e} ne dépend ni de la puissance ni de la densité : il <b>diminue quand la pression ou la taille augmente</b>. Argon, l = 3 cm : ~6 eV à 0,13 Pa, ~1,3 eV à 130 Pa.</p>
+<div class="c"><b>Facteur h généralisé</b> : n₀n_{g}K_{iz}V = ∮Γ_{i}·dS, h = ∮Γ_{i}·dS/(n₀u_{B}S). Illustré par une simulation 2D d'un plasma de 3 cm × 3 cm.</div>`,
+    faits: [
+      ["Facteur h à basse pression", "≈ 0,5 (0,86/√3)", "v"],
+      ["Formule heuristique de h_{l}", "0,86[3 + l/2λ_{i} + (T_{i}/5T_{e})(l/λ_{i})²]^{−1/2}", "f"],
+      ["T_{e} d'un modèle global 1D", "kT_{e}/e = ε_{iz}/ln(l n_{g}K_{iz0}/(2h_{l}u_{B}))", "f"],
+      ["T_{e} dans l'argon à 0,13 Pa (l = 3 cm)", "≈ 6 eV", "v"]
+    ],
+    qcm: [
+      { q: "Pourquoi T_{e} diminue-t-il quand la pression augmente ?", r: ["Plus de neutres et moins de pertes relatives aux parois : il faut moins d'ionisation par électron", "La puissance absorbée diminue", "Les ions refroidissent les électrons", "La gaine devient plus épaisse"], e: "n_{g} plus grand et h_{l} plus petit : la queue de distribution n'a pas besoin d'être aussi peuplée." },
+      { q: "Que vaut h_{l} à haute pression ?", r: ["Il décroît comme λ_{i}/l (terme quadratique dominant)", "Il tend vers 0,5", "Il tend vers 1", "Il croît avec la pression"], e: "À haute pression les ions diffusent lentement et la densité au bord est faible." }
+    ]
+  },
+  {
+    id: "cm2-memo", titre: "Mémo du CM2",
+    resume: "Toutes les formules du CM2 avec leurs hypothèses.",
+    contenu: `
+<table><tr><th>Notion</th><th>Formule</th><th>Hypothèses</th></tr>
+<tr><td>Conductivité DC</td><td>σ_{p} = n_{e}e²/(mν_{eff})</td><td>uniforme, lent</td></tr>
+<tr><td>Circuit</td><td>R_{p} = d/(σ_{p}A), L_{p} = R_{p}/ν_{eff}</td><td>tranche 1D</td></tr>
+<tr><td>Permittivité</td><td>ε_{p} = 1 − ω_{pe}²/[ω(ω − iν)]</td><td>linéaire, ions fixes</td></tr>
+<tr><td>Ondes EM</td><td>ω² = ω_{pe}² + k²c²</td><td>sans collisions</td></tr>
+<tr><td>Peau</td><td>δ = c/ω_{pe}</td><td>ω ≪ ω_{pe}</td></tr>
+<tr><td>Onde électronique</td><td>ω² = ω_{pe}² + k²v_{e}²</td><td>isotherme</td></tr>
+<tr><td>Acoustique ionique</td><td>ω² = k²u_{B}²/(1 + k²λ_{D}²)</td><td>T_{i} ≪ T_{e}</td></tr>
+<tr><td>Boltzmann</td><td>n_{e} = n_{e0}e^{eφ/kT_{e}}</td><td>électrons sans inertie</td></tr>
+<tr><td>Child–Langmuir</td><td>J = (4/9)ε₀(2e/M)^{1/2}V₀^{3/2}/s²</td><td>gaine sans électrons</td></tr>
+<tr><td>Bohm</td><td>u_{s} ≥ (kT_{e}/M)^{1/2}</td><td>bord de gaine</td></tr>
+<tr><td>Flottant</td><td>V_{f} = (kT_{e}/2e)ln(2πm/M)</td><td>sans SEE</td></tr>
+<tr><td>Schottky</td><td>n = n₀cos(πx/l)</td><td>haute pression</td></tr></table>
+<p><b>Résumé :</b> conducteur à basse fréquence, diélectrique à haute fréquence ; ondes EM et électrostatiques ; gaines (Bohm, Child–Langmuir, potentiel flottant, SEE) ; transport selon la pression (Tonks–Langmuir, Godyak, Schottky) et facteur h pour les modèles globaux.</p>`,
+    faits: [],
+    qcm: []
+  }
+  ]
+},
+{
+  id: "cm3", code: "CM3", titre: "Plasmas magnétisés", couleur: "#ff9f43",
+  sousTitre: "Particules, fluides et ondes dans un champ B",
+  fiches: [
+  {
+    id: "cm3-cyclotron", titre: "Mouvement cyclotron",
+    resume: "Fréquence cyclotron, rayon de Larmor, angle d'attaque, centre guide et moment magnétique invariant.",
+    contenu: `
+<p>m dv/dt = q(E + v×B). Avec B constant et E = 0 : rotation autour de la ligne de champ, dans un sens qui dépend du signe de q ; le mouvement parallèle n'est pas affecté.</p>
+<div class="f">ω_{c} = |q|B/m · ρ_{L} = mv_{⊥}/(|q|B) = v_{⊥}/ω_{c}</div>
+<p>À énergie égale : ρ_{Li}/ρ_{Le} = √(M/m) (≈ 490 pour Xe) et ω_{ce}/ω_{ci} = M/m.</p>
+<div class="f"><b>Angle d'attaque</b> α = tan^{−1}(v_{⊥}/v_{∥}), v_{⊥} = v sin α. Trajectoire hélicoïdale ; α = π/2 : cercle pur.</div>
+<h4>Centre guide et moment magnétique</h4>
+<div class="f">μ = mv_{⊥}²/(2B), conservé si ∂/∂t ≪ ω_{c} et ∇_{⊥} ≪ 1/ρ_{L}</div>
+<div class="c">ω = −qB/m : vus depuis la pointe de B, les ions tournent dans le sens horaire, les électrons dans le sens trigonométrique. Les courants de gyration s'opposent à B : un plasma est <b>diamagnétique</b>.</div>`,
+    faits: [
+      ["Pulsation cyclotron", "ω_{c} = |q|B/m", "f"],
+      ["Rayon de Larmor", "ρ_{L} = mv_{⊥}/(|q|B)", "f"],
+      ["Moment magnétique", "μ = mv_{⊥}²/(2B)", "f"],
+      ["Rapport ρ_{Li}/ρ_{Le} à énergie égale", "√(M/m)", "f"],
+      ["Conditions d'invariance de μ", "∂/∂t ≪ ω_{c} et ∇_{⊥} ≪ 1/ρ_{L}", "d"]
+    ],
+    qcm: [
+      { q: "À quelle condition le moment magnétique μ est-il conservé ?", r: ["Champ lentement variable devant ω_{c} et sur des distances grandes devant ρ_{L}", "Champ électrique nul", "Plasma non collisionnel uniquement", "Champ magnétique uniforme uniquement"], e: "μ est un invariant adiabatique : ∂/∂t ≪ ω_{c} et ∇_{⊥} ≪ 1/ρ_{L}." }
+    ]
+  },
+  {
+    id: "cm3-exb", titre: "Dérive E×B et force constante",
+    resume: "v_{E} = E×B/B², identique pour toutes les espèces ; dérive sous force constante F×B/(qB²).",
+    contenu: `
+<ol>
+<li>Référentiel en translation à v_{D} où E' = E + v_{D}×B = 0.</li>
+<li>×B : E×B = v_{D}B² − B(B·v_{D}).</li>
+<li>On garde la partie transverse.</li>
+</ol>
+<div class="f"><b>Dérive E×B</b> : v_{E} = E×B/B², |v_{E}| = E_{⊥}/B</div>
+<p>Indépendante de q et m : ions et électrons dérivent <b>à la même vitesse dans la même direction</b> (s'ils sont magnétisés) ⟹ pas de courant net.</p>
+<div class="f"><b>Force constante</b> : v_{D} = F×B/(qB²)<br><b>Gravité</b> : v_{D} = (m/q) g×B/B², J = n(m + M) g×B/B²</div>
+<div class="w"><b>Règle :</b> une force indépendante de q (gravité, gradient de B, courbure, pression) donne une dérive en 1/q : sens opposés pour ions et électrons, donc un courant. Seule la force électrique donne une dérive identique pour tous.</div>`,
+    faits: [
+      ["Dérive E×B", "v_{E} = E×B/B²", "f"],
+      ["Dérive sous une force constante F", "v_{D} = F×B/(qB²)", "f"],
+      ["Dérive gravitationnelle", "v_{D} = (m/q) g×B/B²", "f"],
+      ["Module de la dérive E×B", "E_{⊥}/B", "f"]
+    ],
+    qcm: [
+      { q: "Pourquoi la dérive E×B ne crée-t-elle pas de courant dans un plasma totalement magnétisé ?", r: ["Elle ne dépend ni de q ni de m : ions et électrons dérivent ensemble", "Les ions ne sont jamais magnétisés", "Les collisions l'annulent", "Elle est parallèle à B"], e: "Même vitesse, même direction : les courants se compensent. Un courant de Hall apparaît seulement si les ions ne sont pas magnétisés ou avec des collisions." },
+      { q: "Quelles dérives créent un courant ?", r: ["Celles dues à une force indépendante de la charge (gravité, grad-B, courbure, pression)", "Uniquement la dérive E×B", "Aucune dérive ne crée de courant", "Uniquement les dérives des électrons"], e: "v ∝ F×B/q : ions et électrons dérivent en sens opposés." }
+    ]
+  },
+  {
+    id: "cm3-gradb", titre: "Gradient et courbure de B",
+    resume: "Dérive grad-B (force −μ∇B), dérive de courbure, et leur somme dans le vide.",
+    contenu: `
+<p>On suppose ρ_{L} petit devant les échelles de gradient et on distingue : gradient ⊥ B, courbure, gradient ∥ B (miroirs).</p>
+<h4>Dérive de gradient</h4>
+<p>L'orbite est plus serrée côté champ fort, plus large côté champ faible ⟹ dérive perpendiculaire à B et à ∇B.</p>
+<div class="f">v_{∇B} = (mv_{⊥}²/2B)·B×∇B/(qB²) = μ B×∇B/(qB²), F = −μ∇B</div>
+<p>Dépend de q (sens opposés) et de l'énergie perpendiculaire.</p>
+<h4>Dérive de courbure</h4>
+<div class="f">F = −(mv_{∥}²/R_{c}) n (force centrifuge) · v_{R} = (mv_{∥}²/R_{c}) B×n/(qB²)</div>
+<div class="w">Comme ∇·B = 0, un champ courbé varie en 1/r : courbure et gradient vont ensemble. Dans le vide, les deux dérives s'ajoutent :<br>v_{R} + v_{∇B} = (m/q)(R_{c}×B)/(R_{c}²B²)·(v_{∥}² + ½v_{⊥}²)</div>`,
+    faits: [
+      ["Dérive grad-B", "v_{∇B} = μ B×∇B/(qB²)", "f"],
+      ["Force sur un moment magnétique", "F = −μ∇B", "f"],
+      ["Dérive de courbure", "v_{R} = (mv_{∥}²/R_{c}) B×n/(qB²)", "f"],
+      ["Courbure + gradient dans le vide", "∝ (v_{∥}² + ½v_{⊥}²)", "f"]
+    ],
+    qcm: [
+      { q: "Pourquoi la dérive de courbure est-elle toujours accompagnée d'une dérive de gradient dans le vide ?", r: ["∇·B = 0 impose qu'un champ courbé varie en 1/r", "Les deux dépendent de v_{∥} seulement", "La force centrifuge crée un champ électrique", "Elles ont la même origine collisionnelle"], e: "En géométrie cylindrique, un champ courbé a forcément un gradient ; les deux dérives s'ajoutent." }
+    ]
+  },
+  {
+    id: "cm3-miroir", titre: "Miroirs magnétiques et cône de perte",
+    resume: "Conservation de μ et de l'énergie, point miroir, cône de perte sin²θ_{m} = 1/R_{m}.",
+    contenu: `
+<p>Gradient le long des lignes : F_{∥} = −μ∇_{∥}B freine la particule là où les lignes convergent.</p>
+<ol>
+<li>Flux à travers l'orbite invariant : Φ = Bπρ_{L}² = (2πm/q²)μ.</li>
+<li>μ = mv_{⊥}²/2B et v_{⊥}² + v_{∥}² conservés.</li>
+<li>B↑ ⟹ v_{⊥}↑ ⟹ v_{∥}↓ : réflexion au <b>point miroir</b> (v_{∥} = 0).</li>
+</ol>
+<div class="f"><b>Point miroir et cône de perte</b> (PC3)<br>sin²α₀/B₀ = sin²α_{x}/B_{x} · B_{mirror} = B₀/sin²α₀ · sin²θ_{m} = B₀/B_{max} = 1/R_{m}</div>
+<p>Si α₀ &lt; θ_{m}, la particule est dans le <b>cône de perte</b> et s'échappe. Si v_{⊥} = 0, pas de moment magnétique : elle s'échappe toujours.</p>
+<ul>
+<li>Un plasma confiné par miroir n'est <b>jamais isotrope</b> (cône de perte vide).</li>
+<li>Le cône ne dépend ni de q ni de m.</li>
+<li>Les collisions diffusent les particules dans le cône ; les électrons, plus collisionnels, sont perdus plus vite.</li>
+<li>Fraction perdue (distribution isotrope) : 1 − √(1 − 1/R_{m}).</li>
+</ul>`,
+    faits: [
+      ["Angle du cône de perte", "sin²θ_{m} = B₀/B_{max} = 1/R_{m}", "f"],
+      ["Champ au point miroir", "B_{mirror} = B₀/sin²α₀", "f"],
+      ["Invariant le long de la ligne de champ", "sin²α/B", "f"],
+      ["Fraction isotrope perdue", "1 − √(1 − 1/R_{m})", "f"]
+    ],
+    qcm: [
+      { q: "Une particule a α₀ = 30° au centre d'un miroir de rapport 3. Est-elle piégée ?", r: ["Non : θ_{m} ≈ 35,3° > 30°, elle est dans le cône de perte", "Oui : α₀ > θ_{m}", "Oui, tout miroir piège les particules", "Cela dépend de sa charge"], e: "sin²θ_{m} = 1/3 donne θ_{m} ≈ 35,3°. Il faudrait R_{m} > 1/sin²30° = 4." },
+      { q: "Pourquoi les électrons sont-ils perdus plus vite que les ions dans un miroir ?", r: ["Ils sont plus collisionnels : leur angle d'attaque diffuse plus vite dans le cône", "Leur cône de perte est plus large", "Ils ne sont pas magnétisés", "Leur moment magnétique n'est pas conservé"], e: "Le cône de perte est le même pour tous ; la différence vient des collisions." }
+    ]
+  },
+  {
+    id: "cm3-applis", titre: "Magnétosphère interne et propulseurs de Hall",
+    resume: "Gyration, rebond, dérive et courant annulaire ; rapport miroir d'un dipôle ; paramètre de Hall et transport réduit.",
+    contenu: `
+<h4>Magnétosphère interne (PC3)</h4>
+<ul>
+<li><b>Gyration</b> (rapide, ms à s) autour de la ligne de champ.</li>
+<li><b>Rebond</b> (secondes) entre deux points miroirs de part et d'autre de l'équateur.</li>
+<li><b>Dérive azimutale</b> (minutes à heures) par gradient et courbure, opposée pour ions (ouest) et électrons (est) : <b>courant annulaire</b>.</li>
+</ul>
+<p>Les particules du cône de perte précipitent près des pôles (aurores). Dipôle : B_{eq} ≈ 31 µT/L³ ; rapport miroir entre équateur et sol R_{m} = √(1 + 3sin²λ)/cos⁶λ avec cos²λ = 1/L : R_{m} ≈ 13 pour L = 2 (θ_{m} ≈ 16°), ≈ 115 pour L = 4 (θ_{m} ≈ 5,3°).</p>
+<h4>Propulseur de Hall</h4>
+<ul>
+<li>B ≈ 0,01 T : ρ_{Le} ≈ 1 mm, ρ_{Li} ≈ 10 cm. Électrons confinés, ions pas ou peu.</li>
+<li><b>Paramètre de Hall</b> h = ω_{c}/ν ≫ 1 ; les collisions détruisent le confinement, faiblement à basse pression.</li>
+<li>Dérive E×B azimutale des électrons ; une collision fait avancer le centre guide le long de E.</li>
+</ul>
+<div class="f">Transport ⊥ réduit : μ_{⊥} = μ/(1 + h²), D_{⊥} = D/(1 + h²)</div>`,
+    faits: [
+      ["Paramètre de Hall", "h = ω_{c}/ν", "f"],
+      ["Mobilité perpendiculaire", "μ_{⊥} = μ/(1 + h²)", "f"],
+      ["Champ équatorial d'un dipôle terrestre", "B_{eq} ≈ 31 µT/L³", "f"],
+      ["Rayon de Larmor électronique dans un propulseur de Hall", "≈ 1 mm", "v"],
+      ["Origine du courant annulaire", "dérives de gradient et de courbure opposées pour ions et électrons", "d"]
+    ],
+    qcm: [
+      { q: "Pourquoi les électrons sont-ils magnétisés dans un propulseur de Hall et pas les ions ?", r: ["ρ_{Le} ≈ 1 mm est petit devant le canal, ρ_{Li} ≈ 10 cm ne l'est pas", "Les ions sont neutralisés par la cathode", "Les électrons sont plus chauds que les ions", "Le champ n'agit que sur les charges négatives"], e: "ρ_{L} ∝ √(mT)/B : avec B ≈ 10 mT, seuls les électrons ont un rayon petit devant le canal (et ω_{ce}/ν ≫ 1)." },
+      { q: "Quelle est l'origine du courant annulaire terrestre ?", r: ["Les dérives de gradient et de courbure, opposées pour ions et électrons", "La dérive E×B des électrons", "Les collisions avec l'atmosphère", "Le vent solaire qui pénètre à l'équateur"], e: "Ions vers l'ouest, électrons vers l'est : un courant azimutal autour de la Terre." }
+    ]
+  },
+  {
+    id: "cm3-diamag", titre: "Équations multi-fluides et dérive diamagnétique",
+    resume: "Couplage fluides–Maxwell ; dérive diamagnétique ∇p×B/(neB²), effet purement fluide.",
+    contenu: `
+<p>Les champs sont aussi créés par les particules : on résout Maxwell de façon auto-cohérente avec les fluides électronique et ionique.</p>
+<div class="f">∂n_{s}/∂t + ∇·(n_{s}u_{s}) = S_{s} − L_{s}<br>n_{s}m_{s}du_{s}/dt = n_{s}q_{s}(E + u_{s}×B) − ∇·P_{s} − m_{s}u_{s}n_{s}ν_{eff,s}</div>
+<h4>Dérive diamagnétique</h4>
+<ol>
+<li>Électrons stationnaires, sans collisions : 0 = −n_{e}e(E + u_{e}×B) − ∇p_{e}.</li>
+<li>×B : u_{e⊥} = E×B/B² + ∇p_{e}×B/(n_{e}eB²).</li>
+</ol>
+<div class="f">v_{De} = ∇p_{e}×B/(n_{e}eB²), v_{Di} = −∇p_{i}×B/(n_{i}eB²), |v_{D}| ≈ kT/(eBL_{n})</div>
+<p>Dépend de q mais pas de m : sens opposés ⟹ <b>courant diamagnétique</b>.</p>
+<div class="w"><b>Les centres guides ne bougent pas.</b> Avec un gradient de densité, il y a plus d'orbites du côté dense : dans un volume fixe, plus de particules passent dans un sens que dans l'autre. Le <i>fluide</i> dérive, pas les centres guides ; invisible en mouvement de particule unique.<br>Ordre de grandeur : T_{e} = 3 eV, B = 20 mT, L_{n} = 1 cm ⟹ v_{De} ≈ 15 km/s.</div>`,
+    faits: [
+      ["Dérive diamagnétique électronique", "v_{De} = ∇p_{e}×B/(n_{e}eB²)", "f"],
+      ["Ordre de grandeur de la dérive diamagnétique", "kT/(eBL_{n})", "f"],
+      ["v_{De} pour 3 eV, 20 mT, L_{n} = 1 cm", "≈ 15 km/s", "v"]
+    ],
+    qcm: [
+      { q: "Pourquoi la dérive diamagnétique n'apparaît-elle pas en mouvement de particule unique ?", r: ["C'est un effet de comptage : les centres guides restent immobiles", "Elle n'existe que pour les ions", "Elle est annulée par la dérive E×B", "Elle n'existe que dans les plasmas collisionnels"], e: "Avec un gradient de densité, plus de particules traversent un volume fixe dans un sens que dans l'autre." }
+    ]
+  },
+  {
+    id: "cm3-confinement", titre: "Confinement et instabilités",
+    resume: "Décharges magnétisées, fusion et plasmas spatiaux : le confinement est limité par les instabilités.",
+    contenu: `
+<ul>
+<li><b>Décharges magnétisées</b> : ions en général non magnétisés. Transport inchangé le long de B, réduit perpendiculairement : confinement ↑, flux aux parois et facteur h ↓. Mais les gradients vers les parois créent une forte dérive diamagnétique qui déclenche une <b>instabilité</b> (dérive diamagnétique résistive) : <b>le confinement est perdu à fort B</b>.</li>
+<li><b>Fusion</b> : plasmas totalement ionisés, quasi non collisionnels, qui pourraient être idéalement confinés ; mais leurs forts gradients de T et n alimentent instabilités et turbulence (GYSELA, ITER).</li>
+<li><b>Plasmas spatiaux</b> : non collisionnels, totalement ionisés, grandes échelles, faible densité. Dérives fortes : instabilités, turbulence, chocs ; pas de confinement. Courants alignés, de Pedersen et de Hall dans l'ionosphère aurorale (CM4).</li>
+</ul>
+<p class="muted">Exemple du cours : décharge d'argon carrée de 3 cm à 3 mTorr, B = 20 mT, RF 13,56 MHz. Le profil moyen reste centré mais la densité instantanée forme des spirales (Lucken et al., Phys. Plasmas 2019).</p>`,
+    faits: [
+      ["Instabilité qui limite le confinement des décharges magnétisées", "dérive diamagnétique résistive", "d"],
+      ["Effet d'un champ B sur le facteur h d'une décharge", "il diminue (confinement accru)", "d"]
+    ],
+    qcm: [
+      { q: "Pourquoi augmenter B ne confine-t-il pas indéfiniment une décharge magnétisée ?", r: ["Les gradients créent une dérive diamagnétique qui déclenche une instabilité", "Les ions deviennent plus chauds que les électrons", "Le facteur h augmente", "La gaine disparaît"], e: "L'instabilité de dérive diamagnétique résistive fait perdre le confinement à fort B." }
+    ]
+  },
+  {
+    id: "cm3-mhd", titre: "MHD et gel des lignes de champ",
+    resume: "Réduction à un fluide, loi d'Ohm généralisée, MHD idéale E + u×B = 0, nombre de Reynolds magnétique.",
+    contenu: `
+<p>Plasmas spatiaux et de fusion : électrons et ions magnétisés, peu de collisions avec les neutres ; ils se déplacent ensemble ⟹ <b>un seul fluide</b>.</p>
+<div class="f"><b>Équations MHD</b> (PC4)<br>∂n/∂t + ∇·(nu) = 0<br>n(m + M)du/dt = −∇·P + J×B + forces ext.<br>E + u×B = ηJ + (1/en)(J×B − ∇·P_{e} + (m/e)∂J/∂t)</div>
+<p>+ Maxwell + fermeture. La dernière est la <b>loi d'Ohm généralisée</b> (résistivité, terme de Hall, pression électronique, inertie électronique). Assez précise dans le vent solaire et la magnétosphère ; Parker (1958) a prédit le vent solaire avec elle.</p>
+<h4>Gel (frozen-in)</h4>
+<ol><li>MHD idéale (η = 0, Hall négligé) : E + u×B = 0.</li><li>Faraday : ∂B/∂t = ∇×(u×B).</li></ol>
+<div class="f">Les lignes de champ bougent avec le plasma : les tubes de flux sont gelés dans le plasma.</div>
+<div class="c">Avec résistivité : ∂B/∂t = ∇×(u×B) + (η/μ₀)∇²B. Nombre de Reynolds magnétique R_{m} = μ₀UL/η, immense dans l'espace : le gel est excellent, sauf dans de fines couches de reconnexion.</div>`,
+    faits: [
+      ["Loi d'Ohm de la MHD idéale", "E + u×B = 0", "f"],
+      ["Équation d'induction idéale", "∂B/∂t = ∇×(u×B)", "f"],
+      ["Nombre de Reynolds magnétique", "R_{m} = μ₀UL/η", "f"],
+      ["Conséquence de la MHD idéale", "lignes de champ gelées dans le plasma", "d"]
+    ],
+    qcm: [
+      { q: "Que signifie la condition de gel en MHD idéale ?", r: ["Les lignes de champ sont transportées avec le plasma", "Le champ magnétique est nul dans le plasma", "Le plasma ne peut pas bouger", "La température est constante le long des lignes"], e: "E + u×B = 0 et Faraday donnent ∂B/∂t = ∇×(u×B) : les tubes de flux suivent le plasma." }
+    ]
+  },
+  {
+    id: "cm3-beta", titre: "Paramètre β et vitesse d'Alfvén",
+    resume: "Équilibre de pression, β = 2μ₀p/B², régimes β ≫ 1 et β ≪ 1, v_{A} = B/√(μ₀nM).",
+    contenu: `
+<div class="f">∇(p + B²/2μ₀) = 0 · β = 2μ₀p/B² = p_{cinétique}/p_{magnétique}</div>
+<ul>
+<li><b>β ≫ 1</b> : la pression thermique domine, le plasma transporte les lignes de champ (vent solaire).</li>
+<li><b>β ≪ 1</b> : le plasma est confiné par un champ quasi fixe (propulseurs, tokamaks, boucles coronales).</li>
+</ul>
+<div class="c">Origine : ∇p = J×B avec μ₀J = ∇×B donne J×B = −∇(B²/2μ₀) + (B·∇)B/μ₀ ; la tension magnétique s'annule pour des lignes droites.</div>
+<div class="f">v_{A} = B/√(μ₀nM)</div>
+<table><tr><th>Plasma</th><th>β</th><th>v_{A}</th></tr>
+<tr><td>Vent solaire</td><td>≈ 1,6</td><td>≈ 49 km/s</td></tr>
+<tr><td>Ionosphère F</td><td>~3×10^{−5}</td><td>≈ 270 km/s</td></tr>
+<tr><td>Propulseur de Hall</td><td>≈ 0,04</td><td>≈ 29 km/s</td></tr>
+<tr><td>Tokamak ITER</td><td>≈ 0,03</td><td>≈ 7300 km/s</td></tr></table>`,
+    faits: [
+      ["Paramètre β", "β = 2μ₀p/B²", "f"],
+      ["Vitesse d'Alfvén", "v_{A} = B/√(μ₀nM)", "f"],
+      ["Équilibre de pression magnétique", "∇(p + B²/2μ₀) = 0", "f"],
+      ["Vitesse d'Alfvén dans le vent solaire", "≈ 50 km/s", "v"],
+      ["Régime β ≪ 1", "le champ confine le plasma", "d"]
+    ],
+    qcm: [
+      { q: "Que signifie β ≫ 1 ?", r: ["La pression du plasma domine : il entraîne les lignes de champ", "Le champ confine fortement le plasma", "Le plasma est très collisionnel", "Les électrons ne sont pas magnétisés"], e: "C'est le cas du vent solaire, qui étire le champ solaire dans l'espace interplanétaire." },
+      { q: "Que vaut v_{A} dans le vent solaire (B = 5 nT, n = 5 cm^{−3}) ?", r: ["≈ 49 km/s", "≈ 490 km/s", "≈ 4,9 km/s", "≈ c/10"], e: "v_{A} = 5×10^{−9}/√(4π×10^{−7} × 5×10^{6} × 1,67×10^{−27}) ≈ 49 km/s." }
+    ]
+  },
+  {
+    id: "cm3-conductivite", titre: "Tenseur de conductivité",
+    resume: "Conductivités parallèle, de Pedersen et de Hall ; transport perpendiculaire réduit ; attention au signe.",
+    contenu: `
+<p>Avec B₀, la réponse devient <b>anisotrope</b> : conductivité et permittivité deviennent des tenseurs.</p>
+<div class="f">J_{e} ≈ σ₀(E + u_{e}×B) = σ₀(E − J_{e}×B/(en_{e})), σ₀ = n_{e}e²/(mν_{eff})</div>
+<div class="f">σ_{P} = ν²/(ν² + ω_{ce}²)·σ₀ (Pedersen) · σ_{H} = νω_{ce}/(ν² + ω_{ce}²)·σ₀ (Hall)<br>J = σ₀E_{∥} + σ_{P}E_{⊥} − σ_{H}(E_{⊥}×B/B)</div>
+<ul>
+<li>σ₀ (∥ B) : comme sans champ.</li>
+<li>σ_{P} : selon E, dans le plan ⊥ B.</li>
+<li>σ_{H} : ⊥ à E et à B.</li>
+</ul>
+<p>Collisionnel (ν ≫ ω_{ce}) : σ_{P} → σ₀. Magnétisé : σ_{P} ≈ σ₀/h² s'effondre, σ_{H} → n_{e}e/B (dérive E×B des électrons). σ_{P} est maximale pour ν = ω_{ce} (σ_{P} = σ_{H} = σ₀/2). Essentiel pour l'ionosphère (CM4).</p>
+<div class="w"><b>Signe :</b> avec B = Bẑ et E = Ex̂, les électrons dérivent selon E×B ∝ −ŷ, donc le courant de Hall est selon +ŷ : J_{y} = +σ_{H}E_{x}. La matrice des transparents a les signes hors diagonale inversés ; la forme vectorielle ci-dessus est la bonne.</div>`,
+    faits: [
+      ["Conductivité de Pedersen", "σ_{P} = ν²σ₀/(ν² + ω_{ce}²)", "f"],
+      ["Conductivité de Hall", "σ_{H} = νω_{ce}σ₀/(ν² + ω_{ce}²)", "f"],
+      ["Conductivité parallèle", "σ₀ = n_{e}e²/(mν_{eff})", "f"],
+      ["Limite de σ_{H} pour ν ≪ ω_{ce}", "n_{e}e/B", "f"],
+      ["Maximum de σ_{P}", "σ₀/2 pour ν = ω_{ce}", "v"]
+    ],
+    qcm: [
+      { q: "Que deviennent σ_{P} et σ_{H} quand ν ≪ ω_{ce} ?", r: ["σ_{P} → 0 et σ_{H} → n_{e}e/B", "σ_{P} → σ₀ et σ_{H} → 0", "Les deux tendent vers σ₀", "Les deux tendent vers 0"], e: "Le courant perpendiculaire n'est plus que la dérive E×B des électrons, perpendiculaire à E." }
+    ]
+  },
+  {
+    id: "cm3-ondes-rl", titre: "Tenseur de permittivité, ondes R et L",
+    resume: "Tenseur diélectrique d'un plasma froid magnétisé ; ondes polarisées droite et gauche, résonances et coupures.",
+    contenu: `
+<p>Plasma froid non collisionnel, B selon z, linéarisation des fluides électronique et ionique + Maxwell.</p>
+<div class="f">ε₁ = 1 − ω_{pe}²/(ω² − ω_{ce}²) · ε₂ = −(ω_{ce}/ω)ω_{pe}²/(ω² − ω_{ce}²) · ε₃ = 1 − ω_{pe}²/ω²<br>Tenseur [[ε₁, −iε₂, 0], [iε₂, ε₁, 0], [0, 0, ε₃]], indice N = kc/ω</div>
+<p>Propagation parallèle (N_{⊥} = 0) : ε₃ = 0 (oscillation plasma) ou deux ondes transverses circulaires.</p>
+<div class="f"><b>Ondes R et L</b><br>N² = ε₁ ± ε₂ = 1 − ω_{pe}²/(ω(ω ∓ ω_{ce})) − ω_{pi}²/(ω(ω ± ω_{ci}))</div>
+<ul>
+<li><b>RHP</b> (signe du haut, tourne comme les électrons) : <b>résonance à ω_{ce}</b> (chauffage ECR) ; coupure à ω_{co,R} &gt; ω_{pe} ; pas de propagation entre ω_{ce} et ω_{co,R}. Sifflements, hélicons, ECR.</li>
+<li><b>LHP</b> (tourne comme les ions) : <b>résonance à ω_{ci}</b> ; coupure ω_{co,L} &lt; ω_{pe} ; pas de propagation entre ω_{ci} et ω_{co,L}. Branche d'Alfvén sous ω_{ci}.</li>
+</ul>
+<div class="f">Coupures (ions négligés) : ω_{co,R/L} = ½[√(ω_{ce}² + 4ω_{pe}²) ± ω_{ce}]</div>
+<p>ECR à 2,45 GHz : B = mω/e = 87,5 mT.</p>`,
+    faits: [
+      ["Indice des ondes R et L", "N² = 1 − ω_{pe}²/(ω(ω ∓ ω_{ce})) − ω_{pi}²/(ω(ω ± ω_{ci}))", "f"],
+      ["Résonance de l'onde RHP", "ω = ω_{ce}", "d"],
+      ["Résonance de l'onde LHP", "ω = ω_{ci}", "d"],
+      ["Fréquences de coupure (ions négligés)", "ω_{co,R/L} = ½[√(ω_{ce}² + 4ω_{pe}²) ± ω_{ce}]", "f"],
+      ["Champ de résonance ECR à 2,45 GHz", "87,5 mT", "v"]
+    ],
+    qcm: [
+      { q: "Pourquoi l'onde RHP est-elle absorbée à ω = ω_{ce} ?", r: ["Son champ tourne avec les électrons, qui voient un champ constant et sont accélérés en continu", "Elle atteint la coupure ω_{co,R}", "Les ions la réfléchissent", "Son indice devient égal à 1"], e: "C'est la résonance cyclotron électronique (ECR)." }
+    ]
+  },
+  {
+    id: "cm3-siffleurs", titre: "Sifflements et ondes d'Alfvén",
+    resume: "Ondes RHP basse fréquence (son descendant, t ∝ 1/√f) et onde MHD d'Alfvén ω = k v_{A}.",
+    contenu: `
+<h4>Sifflements (whistlers)</h4>
+<p>Ondes RHP avec ω_{ci} ≪ ω ≪ ω_{ce} : les ions ne répondent pas. Un éclair émet une impulsion radio, piégée dans un « conduit » de densité accrue aligné sur le champ terrestre (200–500 km de diamètre à l'équateur), qui ressort dans l'hémisphère opposé.</p>
+<div class="f">ω ≪ ω_{ce} ≪ ω_{pe} : n² ≈ ω_{pe}²/(ωω_{ce}) · v_{g} = 2c√(ωω_{ce})/ω_{pe}</div>
+<p>Les hautes fréquences arrivent en premier : t ∝ 1/√f (loi d'Eckersley), d'où un <b>son descendant</b>.</p>
+<h4>Ondes d'Alfvén (onde MHD)</h4>
+<div class="f">ω² = k²v_{A}², v_{A}² = B²/(nMμ₀)</div>
+<ul>
+<li>Très basse fréquence (ω ≪ ω_{ci}) : ions et électrons participent ; propagation le long de B.</li>
+<li>v_{A} ≪ c : branche à grand indice n² ≈ c²/v_{A}².</li>
+<li>Lignes gelées : vibration transverse comme une corde de tension B²/μ₀ et de masse volumique nM.</li>
+<li>H. Alfvén, prix Nobel 1970. Vent solaire : v_{A} ≈ 50 km/s.</li>
+</ul>`,
+    faits: [
+      ["Vitesse de groupe des sifflements", "v_{g} = 2c√(ωω_{ce})/ω_{pe}", "f"],
+      ["Relation de dispersion des ondes d'Alfvén", "ω = kv_{A}", "f"],
+      ["Loi d'arrivée des sifflements", "t ∝ 1/√f", "f"],
+      ["Domaine de fréquence des sifflements", "ω_{ci} ≪ ω ≪ ω_{ce}", "d"]
+    ],
+    qcm: [
+      { q: "Pourquoi un sifflement est-il un son descendant ?", r: ["La vitesse de groupe croît avec √ω : les hautes fréquences arrivent d'abord", "L'éclair émet d'abord les hautes fréquences", "Les basses fréquences sont réfléchies plus haut", "L'effet Doppler du conduit"], e: "Pour ω ≪ ω_{ce}, v_{g} ∝ √ω, donc t ∝ 1/√f." }
+    ]
+  },
+  {
+    id: "cm3-ondes-es", titre: "Ondes électrostatiques à ions non magnétisés",
+    resume: "Relation de dispersion des propulseurs de Hall ; dérive E×B, ondes azimutales et transport anormal.",
+    contenu: `
+<p>Propulseurs de Hall : électrons magnétisés, ions non magnétisés.</p>
+<div class="f">0 = 1 − ω_{pi}²/(a_{i}ω'_{i} − k²v_{th,i}²) − ω_{pe}²(a_{e}² − (k_{z}²/k²)ω_{ce}²)/[a_{e}(a_{e}² − ω_{ce}²)ω'_{e} − a_{e}²k²v_{th,e}² + ω_{ce}²k_{z}²v_{th,e}²]<br>ω'_{e,i} = ω − k·u_{e,i,0} (Doppler), a_{e,i} = ω'_{e,i} + iν_{e,i}</div>
+<p>La forte dérive E×B azimutale des électrons excite des ondes de champ azimutal E_{y} (quelques 10^{4} V/m) qui <b>augmentent le transport des électrons à travers B</b>. Spectre simulé maximal vers k_{y}λ_{De} ≈ 0,7. Repris au CM9.</p>`,
+    faits: [
+      ["Effet des ondes azimutales dans un propulseur de Hall", "transport électronique accru à travers B", "d"],
+      ["Amplitude du champ azimutal E_{y} des ondes de Hall", "quelques 10^{4} V/m", "v"]
+    ],
+    qcm: [
+      { q: "Qu'est-ce qui excite les ondes azimutales dans un propulseur de Hall ?", r: ["La forte dérive E×B azimutale des électrons", "La résonance cyclotron ionique", "Les collisions avec les parois", "Le champ magnétique terrestre"], e: "Ces ondes augmentent le transport des électrons à travers B." }
+    ]
+  },
+  {
+    id: "cm3-memo", titre: "Mémo du CM3 et ordres de grandeur",
+    resume: "Formules clés du CM3 et paramètres de cinq plasmas magnétisés.",
+    contenu: `
+<table><tr><th>Notion</th><th>Formule</th></tr>
+<tr><td>Gyration</td><td>ω_{c} = |q|B/m, ρ_{L} = mv_{⊥}/|q|B</td></tr>
+<tr><td>Moment magnétique</td><td>μ = mv_{⊥}²/2B</td></tr>
+<tr><td>E×B</td><td>v_{E} = E×B/B²</td></tr>
+<tr><td>Force constante</td><td>v_{D} = F×B/qB²</td></tr>
+<tr><td>Grad-B</td><td>μB×∇B/qB²</td></tr>
+<tr><td>Miroir</td><td>sin²θ_{m} = B₀/B_{max}</td></tr>
+<tr><td>Diamagnétique</td><td>∇p_{e}×B/(n_{e}eB²)</td></tr>
+<tr><td>MHD idéale</td><td>E + u×B = 0</td></tr>
+<tr><td>β</td><td>2μ₀p/B²</td></tr>
+<tr><td>Alfvén</td><td>v_{A} = B/√(μ₀nM)</td></tr></table>
+<h4>Ordres de grandeur</h4>
+<table><tr><th>Plasma</th><th>B</th><th>f_{ce}</th><th>ρ_{Le}</th><th>ρ_{Li}</th></tr>
+<tr><td>Hall (Xe)</td><td>15 mT</td><td>420 MHz</td><td>1 mm</td><td>8 cm</td></tr>
+<tr><td>Ionosphère F</td><td>50 µT</td><td>1,4 MHz</td><td>2 cm</td><td>3,6 m</td></tr>
+<tr><td>Magnétosphère L=4</td><td>480 nT</td><td>13 kHz</td><td>220 m</td><td>30 km</td></tr>
+<tr><td>Vent solaire</td><td>5 nT</td><td>140 Hz</td><td>2 km</td><td>90 km</td></tr>
+<tr><td>ITER</td><td>5,3 T</td><td>150 GHz</td><td>64 µm</td><td>4 mm</td></tr></table>
+<p><b>Résumé :</b> gyration et confinement, dérive E×B ; collisions et instabilités détruisent le confinement ; miroirs et cône de perte ; β ; réponse anisotrope aux champs EM ; sifflements, Alfvén, ondes R/L ; ondes ES et instabilités des propulseurs de Hall.</p>`,
+    faits: [
+      ["f_{ce} dans un propulseur de Hall (15 mT)", "≈ 420 MHz", "v"],
+      ["Rayon de Larmor ionique dans le vent solaire", "≈ 90 km", "v"],
+      ["f_{ce} dans ITER (5,3 T)", "≈ 150 GHz", "v"]
+    ],
+    qcm: []
+  }
+  ]
+},
+{
+  id: "cm4", code: "CM4", titre: "Soleil, vent solaire et ionosphère", couleur: "#ff5c8a",
+  sousTitre: "Soleil, magnétosphères, atmosphère ionisée",
+  fiches: [
+  {
+    id: "cm4-soleil", titre: "Le Soleil : structure et rayonnement",
+    resume: "Chiffres clés, structure radiale, basse atmosphère, spectre de corps noir à 5800 K et constante solaire.",
+    contenu: `
+<table><tr><td>Rayon R_{☉}</td><td>696 340 km</td></tr><tr><td>Masse</td><td>2×10^{30} kg</td></tr><tr><td>Cœur</td><td>15×10^{6} K, 150 g/cm³</td></tr><tr><td>Rotation différentielle</td><td>≈ 27 jours</td></tr><tr><td>1 UA</td><td>1,496×10^{8} km</td></tr></table>
+<h4>Structure radiale</h4>
+<ul>
+<li><b>Cœur</b> (≲ 0,3 R_{☉}) : fusion par la chaîne proton–proton (¹H → ²H → ³He → ⁴He, avec positrons, neutrinos et γ).</li>
+<li><b>Zone radiative</b> (0,3–0,7 R_{☉}) : plus de 170 000 ans pour la traverser.</li>
+<li><b>Zone convective</b> (0,7–1 R_{☉}).</li>
+<li><b>Atmosphère</b> : photosphère, chromosphère, région de transition, couronne.</li>
+</ul>
+<p><b>Basse atmosphère :</b> en ~2000 km (3 ‰ de R_{☉}), densité, température et pression changent de plusieurs ordres de grandeur. Minimum T_{min} ≈ 4500 K, puis bond vers ~10^{6} K à la <b>région de transition</b>.</p>
+<h4>Rayonnement</h4>
+<ul>
+<li>Spectre proche d'un <b>corps noir à 5800 K</b>, maximum dans le visible : 9 % UV, 42 % visible, 48 % infrarouge.</li>
+<li><b>Constante solaire</b> ≈ 1,4 kW/m² (moyenne 1371 W/m²) ; variation annuelle faible (1415 W/m² au périhélie, 1326 W/m² à l'aphélie).</li>
+<li>Mais forte variabilité de l'activité coronale ⟹ fortes fluctuations dans l'<b>UV lointain et les X</b>, qui pilotent l'ionisation de la haute atmosphère.</li>
+</ul>`,
+    faits: [
+      ["Rayon du Soleil", "696 340 km", "v"],
+      ["Température du cœur solaire", "15×10^{6} K", "v"],
+      ["Température de corps noir du spectre solaire", "5800 K", "v"],
+      ["Constante solaire", "≈ 1,4 kW/m²", "v"],
+      ["Réaction de fusion du cœur solaire", "chaîne proton–proton", "d"],
+      ["Épaisseur de la basse atmosphère solaire", "~2000 km (3 ‰ de R_{☉})", "v"]
+    ],
+    qcm: [
+      { q: "Quelle part de l'énergie solaire est émise dans l'infrarouge ?", r: ["≈ 48 %", "≈ 9 %", "≈ 42 %", "≈ 90 %"], e: "9 % UV, 42 % visible, 48 % infrarouge ; X et radio négligeables." }
+    ]
+  },
+  {
+    id: "cm4-couronne", titre: "Couronne et cycle solaire",
+    resume: "Couronne chaude et ténue structurée par B ; taches solaires et flux magnétique ; cycles de 11 et 22 ans.",
+    contenu: `
+<div class="f"><b>Couronne</b> : ~10^{6} K, n ~ 10^{13} m^{−3}, très structurée par le champ. Les <b>boucles coronales</b> tracent les lignes de champ (β ≪ 1).</div>
+<ul>
+<li>Cycle d'<b>activité de 11 ans</b> (nombre de taches).</li>
+<li>Cycle <b>magnétique de 22 ans</b> : inversion de polarité tous les 11 ans.</li>
+<li>Minimum : peu de régions actives et d'éruptions. Maximum : beaucoup de régions actives, jusqu'à 5 éruptions par jour.</li>
+</ul>
+<h4>Taches solaires = régions actives = concentrations de flux</h4>
+<p>Le champ n'y est pas si intense, mais le flux Φ = ∬B·dS est énorme (région active ~10^{8} m).</p>
+<table><tr><th>Objet</th><th>B</th><th>Φ</th></tr>
+<tr><td>Région active</td><td>~0,1 T</td><td>~10^{14} Wb</td></tr>
+<tr><td>Soleil calme entier</td><td>—</td><td>~10^{15} Wb</td></tr>
+<tr><td>Terre</td><td>5×10^{−5} T</td><td>~10^{10} Wb</td></tr>
+<tr><td>Aimant de frigo</td><td>10^{−3}–10^{−2} T</td><td>~10^{−5} Wb</td></tr>
+<tr><td>IRM</td><td>~1 T</td><td>—</td></tr></table>`,
+    faits: [
+      ["Température de la couronne", "~10^{6} K", "v"],
+      ["Densité de la couronne", "~10^{13} m^{−3}", "v"],
+      ["Période du cycle d'activité solaire", "11 ans", "v"],
+      ["Période du cycle magnétique solaire", "22 ans", "v"],
+      ["Champ au centre d'une région active", "~0,1 T", "v"],
+      ["Flux magnétique d'une région active", "~10^{14} Wb", "v"]
+    ],
+    qcm: [
+      { q: "Pourquoi les boucles coronales tracent-elles les lignes de champ ?", r: ["Dans la couronne β ≪ 1 : le plasma est contraint de suivre le champ", "Parce que la couronne est froide", "Parce que le plasma coronal est neutre", "Parce que le vent solaire les étire"], e: "Le champ domine la pression du plasma et le confine le long des lignes." }
+    ]
+  },
+  {
+    id: "cm4-vent", titre: "Le vent solaire",
+    resume: "Pourquoi la couronne s'échappe ; bilan de masse ; plasma supersonique, super-alfvénique, non collisionnel ; profil de β.",
+    contenu: `
+<p>Une partie du plasma coronal est <b>nécessairement expulsée</b> : les particules suprathermiques dépassent la vitesse de libération (v_{esc} ~ 500 km/s ; vitesse thermique ~200 km/s à 10^{6} K). Complément : v_{esc} = √(2GM_{☉}/r) vaut 620 km/s à la surface, 500 km/s à 1,5 R_{☉}.</p>
+<ul>
+<li>Débit : 1,3×10^{36} particules/s, soit 1,3–1,9×10^{6} t/s ; ~3×10^{−14} M_{☉} par an ; 0,01 % de la masse initiale perdue.</li>
+<li><b>Supersonique et super-alfvénique</b>, dilué et <b>non collisionnel</b> (libre parcours ~1 UA).</li>
+<li>Électrons, protons, quelques % d'ions lourds ; densité à 1 UA : 0,1 à 30 cm^{−3}.</li>
+<li>Rayon sonique 4–10 R_{☉}, rayon d'Alfvén 10–20 R_{☉} (v_{A}² = B²/(nMμ₀)).</li>
+<li>4 jours de vol jusqu'à la Terre (8 minutes pour les photons).</li>
+</ul>
+<div class="f"><b>β du Soleil au vent</b> : photosphère/chromosphère β &gt; 1 ; <b>couronne β &lt; 1</b> (confinement par le champ) ; <b>région d'accélération du vent β &gt; 1</b> (le plasma transporte les lignes).</div>`,
+    faits: [
+      ["Vitesse de libération coronale (cours)", "~500 km/s", "v"],
+      ["Débit de particules du vent solaire", "1,3×10^{36} par seconde", "v"],
+      ["Libre parcours moyen dans le vent solaire", "~1 UA", "v"],
+      ["Rayon sonique du vent solaire", "4–10 R_{☉}", "v"],
+      ["Rayon d'Alfvén du vent solaire", "10–20 R_{☉}", "v"],
+      ["Durée du trajet Soleil–Terre des particules", "≈ 4 jours", "v"]
+    ],
+    qcm: [
+      { q: "Dans quelle région le paramètre β est-il inférieur à 1 ?", r: ["Dans la couronne", "Dans la photosphère", "Dans la région d'accélération du vent", "Dans le vent à 1 UA"], e: "Dans la couronne le champ domine et confine le plasma (boucles coronales)." }
+    ]
+  },
+  {
+    id: "cm4-parker", titre: "Modèle de Parker du vent solaire",
+    resume: "Vent isotherme stationnaire : point critique r_{c} = GM/2c_{s}², solution transsonique, ~480 km/s à 1 UA pour 1 MK.",
+    contenu: `
+<p>Parker (1958) utilise la MHD pour décrire l'expansion du vent (Parker Solar Probe, NASA, 2018). En négligeant B (pression cinétique dominante) :</p>
+<div class="f">∂n/∂t + ∇·(nu) = 0 · n(m_{e} + m_{p})[∂u/∂t + (u·∇)u] = −∇·P + gravité</div>
+<h4>Solution stationnaire, sphérique, isotherme</h4>
+<ol>
+<li>Continuité : nur² = cste.</li>
+<li>Mouvement avec p = 2nkT : u du/dr = −(c_{s}²/n) dn/dr − GM_{☉}/r², c_{s}² = 2kT/m_{p}.</li>
+<li>On élimine n : (u − c_{s}²/u) du/dr = 2c_{s}²/r − GM_{☉}/r².</li>
+</ol>
+<div class="f"><b>Point critique</b> : r_{c} = GM_{☉}/(2c_{s}²), avec u(r_{c}) = c_{s}<br>u²/c_{s}² − ln(u²/c_{s}²) = 4 ln(r/r_{c}) + 4r_{c}/r − 3</div>
+<p>T = 10^{6} K : c_{s} ≈ 130 km/s, r_{c} ≈ 5,8 R_{☉}, u ≈ 480 km/s à 1 UA. 2×10^{6} K : ≈ 750 km/s. Le vent accélère lentement (logarithmiquement) loin du Soleil.</p>
+<div class="c">La couronne réelle n'est pas isotherme et le vent rapide demande un chauffage supplémentaire, mais les ordres de grandeur sont bons.</div>`,
+    faits: [
+      ["Rayon critique de Parker", "r_{c} = GM_{☉}/(2c_{s}²)", "f"],
+      ["Vitesse du son du vent isotherme", "c_{s} = √(2kT/m_{p})", "f"],
+      ["Équation de Parker", "(u − c_{s}²/u) du/dr = 2c_{s}²/r − GM_{☉}/r²", "f"],
+      ["Vitesse à 1 UA pour une couronne à 1 MK", "≈ 480 km/s", "v"],
+      ["Rayon critique pour 1 MK", "≈ 5,8 R_{☉}", "v"]
+    ],
+    qcm: [
+      { q: "Où se trouve le point sonique du vent de Parker et que vaut u en ce point ?", r: ["En r_{c} = GM_{☉}/2c_{s}², où u = c_{s}", "À la surface du Soleil, où u = 0", "À 1 UA, où u = v_{A}", "En r_{c} = 2GM_{☉}/c_{s}², où u = 2c_{s}"], e: "Pour une accélération continue, u doit valoir c_{s} là où le membre de droite s'annule. À 1 MK : c_{s} ≈ 130 km/s, r_{c} ≈ 6 R_{☉}." },
+      { q: "Pourquoi une couronne chaude ne peut-elle pas rester en équilibre hydrostatique ?", r: ["Sa pression ne tend pas vers zéro à l'infini : elle s'étend en un vent", "La gravité solaire est trop forte", "Le champ magnétique la comprime", "Les collisions la refroidissent"], e: "C'est l'argument de Parker : une partie des particules dépasse la vitesse de libération." }
+    ]
+  },
+  {
+    id: "cm4-spirale", titre: "Spirale de Parker, nappe de courant et vent bimodal",
+    resume: "Spirale d'Archimède (45° à la Terre), jupe de ballerine, secteurs d'IMF, vents rapide et lent.",
+    contenu: `
+<p>Le Soleil vu comme un dipôle : n ∝ 1/r² mais B_{eq} ∝ 1/r³. Le vent (β &gt; 1, champ gelé, R_{m} ≫ 1) emporte le champ radialement, le pied des lignes tourne avec le Soleil : <b>spirale d'Archimède</b>.</p>
+<div class="f">tan ψ = Ω_{☉}r/u · décalage du pied Δφ = Ω_{☉}r/u</div>
+<p>u = 400 km/s, rotation 25,4 j : <b>ψ ≈ 45° à la Terre</b> ; la Terre est connectée à un point du Soleil <b>~60° en avant dans le sens de la rotation</b> (prograde). Plus le vent est lent, plus la spirale est enroulée.</p>
+<h4>Nappe de courant héliosphérique</h4>
+<ul>
+<li>Le vent équatorial étire les lignes et crée une nappe de courant séparant champ entrant et sortant.</li>
+<li>La ligne d'inversion de polarité oscille autour de l'équateur : nappe en <b>jupe de ballerine</b>.</li>
+<li>La Terre traverse des <b>secteurs</b> d'IMF d'orientation différente (effet fort sur l'interaction avec la magnétosphère).</li>
+<li>~10^{−10} A/m², épaisseur ~10 000 km près de la Terre.</li>
+</ul>
+<h4>Vent bimodal</h4>
+<table><tr><th></th><th>Rapide</th><th>Lent</th></tr>
+<tr><td>Vitesse</td><td>600–800 km/s</td><td>300–500 km/s</td></tr>
+<tr><td>Densité à 1 UA</td><td>faible, 2–3 cm^{−3}</td><td>~10 cm^{−3}</td></tr>
+<tr><td>Température</td><td>~8×10^{5} K, T_{ion} ≫ T_{p} &gt; T_{e}</td><td>~1,5×10^{6} K, toutes ≈</td></tr>
+<tr><td>Variabilité</td><td>régulier + ondes</td><td>chaotique</td></tr>
+<tr><td>He^{++}</td><td>~10 %</td><td>~5 %</td></tr>
+<tr><td>Abondances</td><td>photosphériques</td><td>coronales (bas FIP)</td></tr>
+<tr><td>Origine</td><td>trous coronaux polaires (lignes ouvertes)</td><td>frontière ouvert/fermé, équateur au minimum</td></tr></table>
+<p>Quand le vent rapide rattrape le lent, il crée des surdensités visibles dans les mesures.</p>`,
+    faits: [
+      ["Angle de la spirale de Parker", "tan ψ = Ω_{☉}r/u", "f"],
+      ["Angle du champ interplanétaire avec le radial à la Terre", "≈ 45°", "v"],
+      ["Décalage du pied de la ligne de champ terrestre", "≈ 60° prograde", "v"],
+      ["Vitesse du vent rapide", "600–800 km/s", "v"],
+      ["Vitesse du vent lent", "300–500 km/s", "v"],
+      ["Origine du vent rapide", "trous coronaux polaires", "d"],
+      ["Forme de la nappe de courant héliosphérique", "jupe de ballerine", "d"]
+    ],
+    qcm: [
+      { q: "La spirale de Parker est-elle plus ou moins enroulée pour un vent lent ?", r: ["Plus enroulée, car Ω_{☉}r/u est plus grand", "Moins enroulée", "Identique, elle ne dépend que de la rotation", "Elle devient radiale"], e: "tan ψ = Ω_{☉}r/u augmente quand u diminue." },
+      { q: "D'où vient le vent lent ?", r: ["De la frontière entre lignes ouvertes et fermées, près de l'équateur au minimum solaire", "Des trous coronaux polaires", "Des taches solaires uniquement", "Des CME"], e: "Le vent rapide vient des trous coronaux polaires (lignes ouvertes)." }
+    ]
+  },
+  {
+    id: "cm4-cme", titre: "CME et météo de l'espace",
+    resume: "Éjections de masse coronale (300–3000 km/s, 10¹⁰–10¹² kg) et impacts technologiques de l'activité solaire.",
+    contenu: `
+<div class="f"><b>CME</b> : l'essentiel de l'énergie d'une éruption part dans une grande structure magnétisée chargée de plasma, détectée au coronographe (SOHO/LASCO). Vitesse <b>300–3000 km/s</b>, masse <b>10^{10}–10^{12} kg</b>. À 1000 km/s : ~1,7 jour jusqu'à la Terre.</div>
+<h4>Météo de l'espace</h4>
+<p>Discipline fondée sur la physique Soleil–Terre, pour prévoir l'impact spécifique et cumulé de l'activité solaire sur :</p>
+<ul>
+<li>satellites (électronique, charge), télécommunications, scintillation GPS ;</li>
+<li>réseaux électriques, pipelines, câbles sous-marins (courants induits) ;</li>
+<li>avionique, équipages, astronautes (radiations).</li>
+</ul>`,
+    faits: [
+      ["Vitesse des CME", "300–3000 km/s", "v"],
+      ["Masse des CME", "10^{10}–10^{12} kg", "v"],
+      ["Instrument qui détecte les CME", "le coronographe", "d"]
+    ],
+    qcm: [
+      { q: "Combien de temps met une CME à 1000 km/s pour atteindre la Terre ?", r: ["≈ 1,7 jour", "≈ 8 minutes", "≈ 4 jours", "≈ 2 heures"], e: "1,496×10^{11} m / 10^{6} m/s ≈ 1,5×10^{5} s ≈ 1,7 jour." }
+    ]
+  },
+  {
+    id: "cm4-planetes", titre: "Quatre types de planètes et BepiColombo",
+    resume: "Avec ou sans champ magnétique, avec ou sans atmosphère : Mars/Vénus, Mercure, Terre ; la mission BepiColombo.",
+    contenu: `
+<table><tr><th></th><th>Avec atmosphère</th><th>Sans atmosphère</th></tr>
+<tr><td><b>Sans champ</b></td><td><b>Mars, Vénus</b> : interaction directe avec l'ionosphère (magnétosphère induite). Choc en amont qui ralentit et chauffe le vent ; ions H, O, CO₂ arrachés. Mars : 7,5 mbar, 95 % CO₂, 2,7 % N₂.</td><td><i>Lune</i> (complément) : impact direct sur la surface, sillage en aval.</td></tr>
+<tr><td><b>Avec champ</b></td><td><b>Terre</b> (et planètes géantes) : la magnétosphère protège l'atmosphère.</td><td><b>Mercure</b> : petite magnétosphère, choc proche de la planète (Mariner 10 en 1974–75, MESSENGER).</td></tr></table>
+<h4>BepiColombo (ESA/JAXA)</h4>
+<p>Lancée les 19/20 octobre 2018 (Ariane 5). Transfert par <b>propulseurs ioniques à grilles</b> ; survols de la Terre, de Vénus (2) et de Mercure (6). Arrivée prévue septembre–décembre 2026, science à partir du 6 avril 2027, fin prévue décembre 2029. Deux sondes : <b>Mio</b> (JAXA, magnétosphère) et <b>MPO</b> (ESA). Le LPP exploite déjà les survols (ions O⁺ et C⁺ froids autour de Vénus, injections d'électrons à Mercure).</p>`,
+    faits: [
+      ["Planètes sans champ global mais avec atmosphère", "Mars et Vénus", "d"],
+      ["Planète avec champ magnétique mais sans atmosphère", "Mercure", "d"],
+      ["Propulsion de transfert de BepiColombo", "propulseurs ioniques à grilles", "d"],
+      ["Pression au sol de Mars", "7,5 mbar", "v"]
+    ],
+    qcm: [
+      { q: "Quelle différence entre Mars et Mercure face au vent solaire ?", r: ["Mars n'a pas de champ global mais une atmosphère ; Mercure a un champ mais pas d'atmosphère", "Les deux ont une magnétosphère comparable à la Terre", "Mars a un champ intense, Mercure n'en a pas", "Aucune : ni l'une ni l'autre n'interagit avec le vent"], e: "Mars : magnétosphère induite et échappement d'ions. Mercure : petite magnétosphère, choc très proche." }
+    ]
+  },
+  {
+    id: "cm4-magneto", titre: "La magnétosphère terrestre",
+    resume: "Choc, magnétogaine, magnétopause, cornets, lobes, couche de plasma, plasmasphère et ceintures.",
+    contenu: `
+<p>Champ proche d'un dipôle incliné sur l'axe de rotation (le nord géographique est un pôle sud magnétique). Le vent <b>comprime la magnétosphère côté jour</b> et l'étire côté nuit ; sa taille varie avec l'activité solaire.</p>
+<h4>Du vent solaire vers la Terre</h4>
+<ul>
+<li><b>Vent solaire</b> : n_{e} ~ 5 cm^{−3}, T_{e} ~ 10^{5} K, IMF ~ 5 nT.</li>
+<li><b>Onde de choc</b> : derrière, B, densité et température augmentent.</li>
+<li><b>Magnétogaine</b> : vent choqué qui contourne l'obstacle.</li>
+<li><b>Magnétopause</b> : équilibre des pressions.</li>
+</ul>
+<h4>Intérieur</h4>
+<ul>
+<li><b>Cornets polaires</b> (entrée de particules), <b>lobes</b> et <b>couche de plasma</b> dans la queue.</li>
+<li><b>Plasmasphère</b> : plasma froid corotatif.</li>
+<li><b>Ceintures de radiation et courant annulaire</b> (2–6 R_{E}) : n_{e} ~ 1 cm^{−3}, T_{e} ~ 5×10^{7} K, B ~ 100–1000 nT.</li>
+</ul>
+<p class="muted">R_{E} = 6371 km. Autres magnétosphères : Saturne (Cassini), Jupiter (JUICE, 2023), Uranus et Neptune (Voyager 2).</p>`,
+    faits: [
+      ["Rayon terrestre R_{E}", "6371 km", "v"],
+      ["Extension des ceintures de radiation", "2–6 R_{E}", "v"],
+      ["IMF typique près de la Terre", "~5 nT", "v"],
+      ["Région du vent choqué qui contourne la magnétosphère", "la magnétogaine", "d"],
+      ["Plasma froid corotatif autour de la Terre", "la plasmasphère", "d"]
+    ],
+    qcm: [
+      { q: "Que se passe-t-il derrière l'onde de choc terrestre ?", r: ["B, densité et température augmentent", "Le vent accélère", "Le plasma devient neutre", "Le champ s'annule"], e: "Le vent super-alfvénique est ralenti et comprimé dans la magnétogaine." }
+    ]
+  },
+  {
+    id: "cm4-magnetopause", titre: "Taille de la magnétopause",
+    resume: "Équilibre pression dynamique / pression magnétique : L_{M} = (B_{E}²/4μ₀nMu²)^{1/6}.",
+    contenu: `
+<p>Les ions sont réfléchis spéculairement (angle χ avec la normale) : ils transfèrent 2nMu cos χ.</p>
+<div class="f">p_{SW} = 2nMu²cos²χ (ions seuls) · p_{M} = B_{M}²/2μ₀ ⟹ B_{M}² = 4μ₀nMu²cos²χ</div>
+<p>Dipôle dans le plan équatorial : B_{M} = B_{E}/L_{M}³ (PC3). Incidence normale :</p>
+<div class="f">L_{M} = (B_{E}²/(4μ₀nMu²))^{1/6}</div>
+<p>Puissance 1/6 : multiplier la pression par 64 ne divise la distance que par 2.</p>
+<ul>
+<li>n = 5 cm^{−3}, u = 400 km/s : L_{M} ≈ 7 R_{E}. Observé : ~10 R_{E} (les courants de magnétopause renforcent le champ, complément).</li>
+<li>Calculs du cours (n ∝ 1/d²) : Mercure 1,5 ; Terre 9 ; Jupiter 38 (observé 55–90) ; Saturne 17 (20) ; Uranus 22 (18) ; Neptune 24 (26) rayons planétaires.</li>
+<li>Forte CME : la magnétopause peut passer sous l'orbite GEO (6,6 R_{E}).</li>
+</ul>`,
+    faits: [
+      ["Distance de la magnétopause", "L_{M} = (B_{E}²/(4μ₀nMu²))^{1/6}", "f"],
+      ["Pression du vent sur la magnétopause", "p_{SW} = 2nMu²cos²χ", "f"],
+      ["Distance observée de la magnétopause terrestre", "~10 R_{E}", "v"],
+      ["Magnétopause calculée de Jupiter (cours)", "≈ 38 R_{J}", "v"],
+      ["Champ dipolaire équatorial à la distance L", "B = B_{E}/L³", "f"]
+    ],
+    qcm: [
+      { q: "Si la pression dynamique du vent est multipliée par 10, que devient L_{M} ?", r: ["Divisée par 10^{1/6} ≈ 1,47", "Divisée par 10", "Divisée par √10", "Inchangée"], e: "L_{M} ∝ p^{−1/6} : de 10 à ~6,8 R_{E}." },
+      { q: "D'où vient le facteur 2 dans p_{SW} = 2nMu² ?", r: ["De la réflexion spéculaire des ions sur la magnétopause", "Des deux espèces, ions et électrons", "Des deux hémisphères", "De la compression du champ par 2"], e: "Un ion réfléchi transfère deux fois sa quantité de mouvement normale." }
+    ]
+  },
+  {
+    id: "cm4-reconnexion", titre: "Reconnexion magnétique",
+    resume: "Fusion des lignes interplanétaires et terrestres antiparallèles ; point X, jets, entrée par les cornets et la queue.",
+    contenu: `
+<p>Quand l'IMF est <b>antiparallèle</b> au champ terrestre (IMF vers le sud côté jour), les lignes du vent solaire <b>fusionnent</b> avec celles de la Terre. Le gel des lignes est rompu dans une fine région de diffusion (point X) où les lignes se coupent et se reconnectent.</p>
+<ul>
+<li>Les lignes reconnectées côté jour sont emportées vers la queue, où elles se reconnectent à nouveau (cycle de Dungey, complément).</li>
+<li>La reconnexion peut <b>accélérer des particules</b> vers la magnétosphère interne.</li>
+<li>Entrée des particules par les <b>cornets polaires</b> ou par la <b>queue</b>.</li>
+<li>Énergie magnétique convertie en énergie cinétique et thermique : jets de plasma de part et d'autre du point X.</li>
+</ul>`,
+    faits: [
+      ["Orientation de l'IMF favorable à la reconnexion côté jour", "vers le sud (antiparallèle)", "d"],
+      ["Région où le gel des lignes est rompu", "la région de diffusion (point X)", "d"],
+      ["Voies d'entrée des particules", "cornets polaires et queue", "d"]
+    ],
+    qcm: [
+      { q: "Quelle orientation de l'IMF favorise la reconnexion côté jour ?", r: ["Vers le sud, antiparallèle au champ terrestre", "Vers le nord, parallèle au champ terrestre", "Radiale", "L'orientation n'a pas d'effet"], e: "Les lignes antiparallèles peuvent se couper et se reconnecter au nez de la magnétosphère." }
+    ]
+  },
+  {
+    id: "cm4-ceintures", titre: "Ceintures de radiation et anomalie de l'Atlantique Sud",
+    resume: "Ceintures de Van Allen, orbites LEO/MEO/GEO, électrons tueurs après les orages, SAA.",
+    contenu: `
+<p>Dans la magnétosphère interne, le champ reste proche du dipôle. Quelques particules du vent pénètrent et sont <b>piégées</b> (gyration, rebond, dérive) ; un vent variable peut en faire précipiter (aurores).</p>
+<ul>
+<li><b>Ceinture interne</b> : protons (&gt; 10 MeV).</li>
+<li><b>Ceinture externe</b> : électrons (&gt; 500 keV), chauffée par les orages géomagnétiques ; électrons pénétrants qui chargent les satellites MEO.</li>
+<li>Après un orage, le plasma chaud (2–3 MeV) diffuse vers l'orbite GEO en 2–3 jours et y reste ~2 semaines.</li>
+</ul>
+<table><tr><td>VLEO</td><td>&lt; 400 km</td></tr><tr><td>LEO</td><td>100–2000 km</td></tr><tr><td>MEO</td><td>2000–36 000 km</td></tr><tr><td>GEO</td><td>36 000 km (6,6 R_{E})</td></tr></table>
+<div class="w"><b>Anomalie de l'Atlantique Sud (SAA)</b> : le dipôle n'est pas centré sur la Terre. Le champ y est le plus faible (~20 000 nT en surface contre ~60 000 nT ailleurs) et la ceinture interne descend à <b>~200 km</b> : flux accru de particules énergétiques et doses plus fortes pour les satellites en LEO. L'anomalie s'étend entre 2014 et 2025.</div>`,
+    faits: [
+      ["Particules de la ceinture interne", "protons > 10 MeV", "d"],
+      ["Particules de la ceinture externe", "électrons > 500 keV", "d"],
+      ["Altitude de l'orbite géostationnaire", "36 000 km", "v"],
+      ["Altitude minimale de la ceinture interne dans la SAA", "~200 km", "v"],
+      ["Cause de l'anomalie de l'Atlantique Sud", "dipôle décentré par rapport à la Terre", "d"]
+    ],
+    qcm: [
+      { q: "Pourquoi les satellites en orbite basse reçoivent-ils plus de radiations au-dessus de l'Atlantique Sud ?", r: ["Le dipôle est décentré : le champ y est faible et la ceinture interne descend à ~200 km", "Les aurores y sont permanentes", "Le vent solaire y frappe directement", "L'ionosphère y est absente"], e: "Les points miroirs des particules piégées descendent plus bas là où le champ est faible." }
+    ]
+  },
+  {
+    id: "cm4-atmosphere", titre: "Atmosphère et ionisation",
+    resume: "Couches de l'atmosphère neutre, couches ionosphériques D, E, F1, F2, sources d'ionisation et ions dominants.",
+    contenu: `
+<h4>Atmosphère neutre</h4>
+<ul>
+<li>Troposphère (&lt; 12 km), stratosphère (12–50 km), mésosphère (50–85 km), thermosphère (au-dessus).</li>
+<li>T décroît dans la troposphère, remonte dans la stratosphère (ozone), minimum vers 100 km, puis ~1000–1500 K dans la thermosphère.</li>
+<li>Densité de ~10^{19} cm^{−3} au sol à ~10^{6} cm^{−3} vers 1000 km ; <b>99,9 % de la masse sous 50 km</b>.</li>
+<li>N₂, O₂ dominent en bas ; O atomique majoritaire au-dessus de ~120–150 km.</li>
+</ul>
+<h4>Ionisation</h4>
+<ul>
+<li>Côté jour : <b>UV</b> (au-dessus de 150 km) et <b>X mous</b>.</li>
+<li>Régions polaires : <b>particules énergétiques</b> (aurores), vers 100 km.</li>
+<li>Ions : O₂⁺ et NO⁺ (couche E), O⁺ (F2), puis He⁺ et H⁺ plus haut.</li>
+<li>n_{e} 10^{8}–10^{12} m^{−3}, pic F2 vers 250–350 km. La nuit, D et F1 disparaissent ; densités plus fortes au maximum solaire.</li>
+</ul>
+<p>Couches : D 60–90 km (jour), E 90–150 km, F1 150–220 km (jour), F2 220–500 km. Ligne de Kármán 100 km, ISS ~400 km.</p>`,
+    faits: [
+      ["Fraction de la masse atmosphérique sous 50 km", "99,9 %", "v"],
+      ["Ion dominant de la couche F2", "O⁺", "d"],
+      ["Ions dominants de la couche E", "O₂⁺ et NO⁺", "d"],
+      ["Source d'ionisation des régions polaires vers 100 km", "particules énergétiques", "d"],
+      ["Source d'ionisation côté jour au-dessus de 150 km", "rayonnement UV", "d"]
+    ],
+    qcm: [
+      { q: "Pourquoi les couches D et F1 disparaissent-elles la nuit ?", r: ["Elles sont produites par la photo-ionisation solaire, absente la nuit", "Le champ magnétique les comprime", "Le vent solaire les emporte côté nuit", "Elles montent au-dessus de 1000 km"], e: "Sans rayonnement UV et X, la recombinaison l'emporte dans ces couches." }
+    ]
+  },
+  {
+    id: "cm4-iono", titre: "Physique de l'ionosphère",
+    resume: "Approche multi-fluide ; conductivités parallèle, de Pedersen et de Hall ; pic des conductivités entre 100 et 160 km.",
+    contenu: `
+<p>La <b>MHD ne s'applique pas</b> : plasma faiblement ionisé, collisions avec les neutres, plusieurs espèces. Équations fluides séparées pour électrons et ions (CM3), fermeture ou équation d'énergie, nombreux ions positifs, neutres traités aussi en fluides, chimie complexe : proche de la modélisation des plasmas froids de laboratoire.</p>
+<div class="f">J_{e} ≈ σ₀(E + u_{e}×B) = σ₀(E − J_{e}×B/(en_{e})), σ₀ = n_{e}e²/(mν_{eff}), ν_{eff} = ν_{m} + n_{g}K_{iz}<br>J_{e} = σ₀E_{∥} + σ_{P}E_{⊥} − σ_{H}(E_{⊥}×B/B)<br>σ_{P} = ν²σ₀/(ν² + ω_{ce}²), σ_{H} = νω_{ce}σ₀/(ν² + ω_{ce}²)</div>
+<ul><li>σ₀ ∥ B : comme sans champ, dépend de la densité et des collisions.</li><li>σ_{P} selon E_{⊥} ; σ_{H} ⊥ à E et B.</li><li>En fonction de ω_{ce}/ν : σ_{P} chute dès que les électrons sont magnétisés ; σ_{H} culmine à σ₀/2 pour ω_{ce} = ν.</li></ul>
+<div class="w"><b>Transparents à vérifier :</b> la matrice du transparent 50 a les signes hors diagonale inversés (la forme vectorielle est la bonne : J_{y} = +σ_{H}E_{x} pour B = Bẑ). Et σ_{H} y est écrite avec ω_{ce}² au numérateur, ce qui n'est pas homogène : la bonne expression a νω_{ce}.</div>
+<h4>Variation avec l'altitude</h4>
+<p>σ_{∥} croît fortement (jusqu'à ~10² S/m). σ_{P} (~10^{−4} S/m) et σ_{H} <b>culminent entre 100 et 160 km</b> (région E). Complément : n_{e} croît avec l'altitude mais ν chute exponentiellement ; le maximum est là où ν ~ ω_{c}. Vers 120–130 km c'est vrai pour les ions (ν_{in} ≈ ω_{ci}), qui portent alors l'essentiel du courant de Pedersen.</p>`,
+    faits: [
+      ["Altitude du pic des conductivités perpendiculaires", "100–160 km", "v"],
+      ["Loi d'Ohm de l'ionosphère", "J = σ₀E_{∥} + σ_{P}E_{⊥} − σ_{H}(E_{⊥}×B/B)", "f"],
+      ["Ordre de grandeur de la conductivité parallèle en altitude", "~10² S/m", "v"],
+      ["Modèle adapté à l'ionosphère", "multi-fluide (pas la MHD)", "d"]
+    ],
+    qcm: [
+      { q: "Pourquoi la MHD ne s'applique-t-elle pas dans l'ionosphère ?", r: ["Plasma faiblement ionisé, collisionnel, multi-espèces : électrons et ions ne bougent pas ensemble", "Le champ magnétique y est nul", "Le plasma y est totalement ionisé", "Les électrons n'y sont jamais magnétisés"], e: "Il faut une approche multi-fluide avec les neutres et la chimie." },
+      { q: "Pourquoi les conductivités de Pedersen et de Hall sont-elles maximales vers 100–160 km ?", r: ["C'est là que les fréquences de collision sont comparables aux fréquences cyclotron", "C'est là que la densité électronique est maximale", "C'est là que le champ magnétique est le plus fort", "C'est là que les aurores sont les plus intenses"], e: "Plus bas : trop de collisions et peu d'électrons ; plus haut : particules magnétisées, σ_{P} ≈ σ₀ν²/ω_{c}²." }
+    ]
+  },
+  {
+    id: "cm4-courants", titre: "Courants ionosphériques et aurores",
+    resume: "Courants alignés, de Pedersen et de Hall ; systèmes de courants magnétosphériques ; raies aurorales de l'oxygène.",
+    contenu: `
+<h4>Courants</h4>
+<ul>
+<li><b>Courants alignés</b> (parallèles à B) : connectent l'ionosphère à la magnétosphère.</li>
+<li>Ils se referment par des <b>courants de Pedersen</b> ; les <b>courants de Hall</b> circulent le long de l'ovale auroral.</li>
+<li>Magnétosphère : courant de magnétopause, de queue, de couche neutre, courant annulaire.</li>
+</ul>
+<h4>Aurores</h4>
+<ul>
+<li>Particules énergétiques produites dans la queue qui reviennent et <b>précipitent près des pôles</b> (ovale auroral).</li>
+<li>Raies de l'oxygène : <b>verte 557,7 nm</b> et <b>rouge 630 nm</b> (complément : verte vers 100–150 km, rouge au-dessus de ~200 km).</li>
+<li>Historiquement le principal effet visible des CME sur le système magnétique terrestre.</li>
+</ul>`,
+    faits: [
+      ["Raie aurorale verte de l'oxygène", "557,7 nm", "v"],
+      ["Raie aurorale rouge de l'oxygène", "630 nm", "v"],
+      ["Courants qui connectent ionosphère et magnétosphère", "les courants alignés (parallèles à B)", "d"],
+      ["Courants qui circulent le long de l'ovale auroral", "les courants de Hall", "d"]
+    ],
+    qcm: [
+      { q: "Par quels courants se referment les courants alignés dans l'ionosphère ?", r: ["Par des courants de Pedersen", "Par le courant annulaire", "Par des courants de Hall uniquement", "Ils ne se referment pas"], e: "Les courants de Pedersen, selon E_{⊥}, ferment le circuit ; les courants de Hall circulent le long de l'ovale." }
+    ]
+  },
+  {
+    id: "cm4-tle", titre: "Décharges de haute altitude (sprites)",
+    resume: "Événements lumineux transitoires au-dessus des orages et mécanisme de Wilson (1925) des sprites.",
+    contenu: `
+<table><tr><th>Phénomène</th><th>Altitude</th><th>Aspect</th></tr>
+<tr><td>Elfe</td><td>~90 km</td><td>anneau rouge de 200–400 km</td></tr>
+<tr><td>Halo</td><td>~80 km</td><td>disque diffus</td></tr>
+<tr><td>Sprite</td><td>50–90 km</td><td>filaments rouges (N₂, 600–750 nm), parfois « ghost » vert (O, 557,7 nm)</td></tr>
+<tr><td>Jet géant</td><td>nuage → ~90 km</td><td>relie nuage et ionosphère</td></tr>
+<tr><td>Jet bleu, blue starter</td><td>20–40 km</td><td>depuis le sommet du nuage</td></tr>
+<tr><td>Troll, pixies, événements bipolaires étroits</td><td>sommet du nuage</td><td>petites décharges</td></tr></table>
+<div class="f"><b>Mécanisme de Wilson (1925)</b><br>Champ du nuage : E ∝ 1/r³ (charge + image dans le sol). Champ de claquage : E_{k} ∝ densité de l'air ∝ e^{−r/r₀}, qui décroît plus vite. Au-dessus d'une certaine altitude, E &gt; E_{k} : la décharge démarre.</div>
+<p>Q = 100 C à r_{Q} = 10 km : croisement vers 75 km.</p>
+<p class="muted">Sprite photographié depuis l'ISS le 10 août 2015 ; instrument ASIM sur l'ISS depuis 2018 (X et γ de 15 keV à 20 MeV, photomètres et caméras à 180–250 nm, 337 nm et 777,4 nm).</p>`,
+    faits: [
+      ["Altitude des sprites", "50–90 km", "v"],
+      ["Couleur des filaments de sprites (N₂)", "rouge, 600–750 nm", "v"],
+      ["Décroissance du champ du nuage avec l'altitude", "E ∝ 1/r³", "f"],
+      ["Champ de claquage en fonction de la densité", "E_{k} ∝ n ∝ e^{−r/r₀}", "f"],
+      ["Altitude d'amorçage pour Q = 100 C", "≈ 75 km", "v"]
+    ],
+    qcm: [
+      { q: "Pourquoi les sprites apparaissent-ils vers 50–90 km et pas juste au-dessus du nuage ?", r: ["Le champ de claquage, ∝ densité, décroît plus vite que le champ du nuage en 1/r³", "Le champ du nuage croît avec l'altitude", "L'ionosphère émet des électrons vers le bas", "La température y est plus élevée"], e: "E_{k} décroît exponentiellement : il n'est dépassé qu'en altitude (~75 km pour 100 C)." }
+    ]
+  },
+  {
+    id: "cm4-memo", titre: "Mémo du CM4",
+    resume: "Chiffres clés du Soleil au sol, en un tableau.",
+    contenu: `
+<table><tr><th>Notion</th><th>Valeur / formule</th></tr>
+<tr><td>Couronne</td><td>10^{6} K, 10^{13} m^{−3}, β &lt; 1</td></tr>
+<tr><td>Cycle solaire</td><td>11 ans (activité), 22 ans (B)</td></tr>
+<tr><td>Vent à 1 UA</td><td>n ~ 5 cm^{−3}, u ~ 400 km/s, B ~ 5 nT, T ~ 10^{5} K</td></tr>
+<tr><td>Parker</td><td>r_{c} = GM_{☉}/2c_{s}², u(r_{c}) = c_{s}</td></tr>
+<tr><td>Spirale</td><td>tan ψ = Ωr/u : 45° à la Terre</td></tr>
+<tr><td>Nappe de courant</td><td>10^{−10} A/m², 10^{4} km</td></tr>
+<tr><td>CME</td><td>300–3000 km/s, 10^{10}–10^{12} kg</td></tr>
+<tr><td>Magnétopause</td><td>L_{M} = (B_{E}²/4μ₀nMu²)^{1/6} ≈ 10 R_{E}</td></tr>
+<tr><td>Ceintures</td><td>2–6 R_{E}</td></tr>
+<tr><td>SAA</td><td>ceinture interne à 200 km</td></tr>
+<tr><td>Ionosphère</td><td>10^{8}–10^{12} m^{−3}</td></tr>
+<tr><td>Conductivités ⊥</td><td>pic 100–160 km</td></tr>
+<tr><td>Aurores</td><td>O : 557,7 et 630 nm</td></tr>
+<tr><td>Sprites</td><td>50–90 km</td></tr></table>
+<p><b>Résumé :</b> caractéristiques du vent solaire (B, v, n) ; interactions avec les planètes selon champ et atmosphère ; régions de la magnétosphère ; ceintures et SAA ; atmosphère et ionosphère terrestres.</p>`,
+    faits: [],
+    qcm: []
+  }
+  ]
+}
+];
+
+/* =====================================================================
+   APPLICATION
+   ===================================================================== */
+"use strict";
+
+/* ---------- Réglages du jeu : modifie ces valeurs pour ajuster ---------- */
+const POINTS = {
+  FICHE_REVISEE: 10,      // une seule fois par fiche
+  BONNE_REPONSE: 25,
+  MAUVAISE_REPONSE: -5,   // mets 0 pour ne rien retirer
+  SERIE_PAR_JOUR: 5,      // bonus de série = 5 × nombre de jours d'affilée…
+  SERIE_MAX: 50,          // …plafonné à 50 par jour
+  QUIZ_PARFAIT: 25        // bonus si 5/5
+};
+const QUESTIONS_PAR_QUIZ = 5;
+
+/* Niveaux : seuil de points, nom et couleur */
+const NIVEAUX = [
+  { min: 0,    nom: "Novice",       couleur: "#8fa2ff", emoji: "🌱" },
+  { min: 250,  nom: "Apprenti",     couleur: "#2fd3a8", emoji: "🔧" },
+  { min: 750,  nom: "Érudit",       couleur: "#4fb3ff", emoji: "📖" },
+  { min: 1500, nom: "Maître",       couleur: "#ffd23f", emoji: "👑" },
+  { min: 3000, nom: "Grand Maître", couleur: "#ff5c8a", emoji: "🌟" }
+];
+
+/* ---------- Préparation des données ---------- */
+// Raccourcis d'écriture : x_{e} → indice, x^{2} → exposant
+const fmt = s => String(s)
+  .replace(/_\{([^}]*)\}/g, "<sub>$1</sub>")
+  .replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>");
+const sansAccents = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const texteBrut = html => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const echap = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const FICHES = [];
+MATIERES.forEach(m => m.fiches.forEach((f, i) => {
+  f.matiere = m;
+  f.index = i;
+  f.html = fmt(f.contenu);
+  f.recherche = sansAccents(texteBrut(f.titre + " " + f.resume + " " + f.html + " " + f.faits.map(x => x[0] + " " + x[1]).join(" ")));
+  FICHES.push(f);
+}));
+const ficheParId = id => FICHES.find(f => f.id === id);
+const matiereParId = id => MATIERES.find(m => m.id === id);
+
+/* =====================================================================
+   SAUVEGARDE (localStorage)
+   Tout l'état tient dans un seul objet JSON sous la clé CLE.
+   ===================================================================== */
+const CLE = "revisions-plasmas-v1";
+
+function etatParDefaut() {
+  return {
+    version: 1,
+    points: 0,
+    revisees: {},        // idFiche → date (fiche actuellement cochée)
+    payees: {},          // idFiche → true (les 10 points ont déjà été donnés)
+    quiz: { repondues: 0, bonnes: 0, serie: 0, meilleureSerie: 0, termines: 0, parfaits: 0 },
+    jours: { courante: 0, meilleure: 0, dernier: null }, // série de jours d'activité
+    badges: {},          // idBadge → date d'obtention
+    reglages: { sons: true, anims: true },
+    creeLe: new Date().toISOString()
+  };
+}
+
+/* Vérifie et nettoie un état venant du stockage ou d'un import.
+   Lève une erreur si l'objet n'a pas la bonne forme. */
+function valider(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("Le contenu n'est pas un objet de sauvegarde.");
+  if (o.app === "revisions-plasmas" && o.etat) o = o.etat;           // fichier d'export
+  if (typeof o.points !== "number" || typeof o.revisees !== "object" || o.revisees === null) {
+    throw new Error("Ce fichier n'est pas une sauvegarde de cette application.");
+  }
+  const d = etatParDefaut();
+  const nb = v => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  const dict = (src, filtre) => {
+    const out = {};
+    if (src && typeof src === "object" && !Array.isArray(src)) Object.keys(src).forEach(k => { if (filtre(k)) out[k] = src[k]; });
+    return out;
+  };
+  d.points = nb(o.points);
+  d.revisees = dict(o.revisees, k => !!ficheParId(k));
+  d.payees = dict(o.payees || o.revisees, k => !!ficheParId(k));
+  const q = o.quiz || {};
+  Object.keys(d.quiz).forEach(k => d.quiz[k] = nb(q[k]));
+  const j = o.jours || {};
+  d.jours.courante = nb(j.courante);
+  d.jours.meilleure = nb(j.meilleure);
+  d.jours.dernier = typeof j.dernier === "string" && /^\d{4}-\d{2}-\d{2}$/.test(j.dernier) ? j.dernier : null;
+  d.badges = dict(o.badges, k => BADGES.some(b => b.id === k));
+  const r = o.reglages || {};
+  d.reglages.sons = r.sons !== false;
+  d.reglages.anims = r.anims !== false;
+  if (typeof o.creeLe === "string") d.creeLe = o.creeLe;
+  return d;
+}
+
+let avertissementChargement = null;
+function charger() {
+  let brut = null;
+  try { brut = localStorage.getItem(CLE); }
+  catch (e) { avertissementChargement = "Le stockage local est indisponible (navigation privée ?). La progression ne sera pas conservée."; return etatParDefaut(); }
+  if (!brut) return etatParDefaut();                                   // premier lancement
+  try { return valider(JSON.parse(brut)); }
+  catch (e) {
+    try { localStorage.setItem(CLE + "-corrompu", brut); } catch (e2) {}  // on garde une copie
+    avertissementChargement = "La sauvegarde était illisible : l'app repart de zéro. Une copie a été conservée ; tu peux importer un export récent.";
+    return etatParDefaut();
+  }
+}
+function sauver() {
+  try { localStorage.setItem(CLE, JSON.stringify(etat)); }
+  catch (e) { toast("⚠️ Sauvegarde impossible : stockage plein ou désactivé."); }
+}
+
+/* ---------- Dates locales ---------- */
+function jour(decalage = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + decalage);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+// Série affichée : remise à 0 si le dernier jour actif n'est ni aujourd'hui ni hier
+function serieActuelle() {
+  const j = etat.jours;
+  return (j.dernier === jour() || j.dernier === jour(-1)) ? j.courante : 0;
+}
+
+/* =====================================================================
+   BADGES
+   ===================================================================== */
+const nbRevisees = () => Object.keys(etat.revisees).length;
+const matiereFinie = m => m.fiches.every(f => etat.revisees[f.id]);
+const BADGES = [
+  { id: "premiere", e: "📘", n: "Première fiche", d: "Réviser une première fiche", t: () => nbRevisees() >= 1 },
+  { id: "cinq", e: "📚", n: "Lecteur assidu", d: "Réviser 5 fiches", t: () => nbRevisees() >= 5 },
+  { id: "vingt", e: "🗂️", n: "Bibliothécaire", d: "Réviser 20 fiches", t: () => nbRevisees() >= 20 },
+  { id: "toutes", e: "🏛️", n: "Tout le cours", d: "Réviser toutes les fiches", t: () => nbRevisees() >= FICHES.length },
+  ...MATIERES.map(m => ({ id: "fin-" + m.id, e: "🎯", n: m.code + " à 100 %", d: "Réviser toutes les fiches du " + m.code, t: () => matiereFinie(m) })),
+  { id: "quiz1", e: "🧪", n: "Premier quiz", d: "Terminer un quiz", t: () => etat.quiz.termines >= 1 },
+  { id: "parfait", e: "💯", n: "Sans faute", d: "Réussir un quiz 5/5", t: () => etat.quiz.parfaits >= 1 },
+  { id: "dix", e: "🔥", n: "En feu", d: "10 bonnes réponses d'affilée", t: () => etat.quiz.meilleureSerie >= 10 },
+  { id: "cent", e: "🎓", n: "Centurion", d: "100 bonnes réponses", t: () => etat.quiz.bonnes >= 100 },
+  { id: "serie3", e: "📅", n: "3 jours d'affilée", d: "Réviser 3 jours de suite", t: () => etat.jours.meilleure >= 3 },
+  { id: "serie7", e: "🗓️", n: "Semaine parfaite", d: "Réviser 7 jours de suite", t: () => etat.jours.meilleure >= 7 },
+  { id: "p1000", e: "⭐", n: "1000 points", d: "Atteindre 1000 points", t: () => etat.points >= 1000 },
+  { id: "maitre", e: "👑", n: "Maître", d: "Atteindre le niveau Maître", t: () => etat.points >= 1500 }
+];
+
+/* =====================================================================
+   SYSTÈME DE POINTS
+   ===================================================================== */
+function niveauDe(points) {
+  let i = 0;
+  NIVEAUX.forEach((n, k) => { if (points >= n.min) i = k; });
+  return i;
+}
+
+/* Ajoute (ou retire) des points, gère le passage de niveau, les effets et la sauvegarde. */
+function gagner(n, raison) {
+  if (!n) return;
+  const avant = niveauDe(etat.points);
+  etat.points = Math.max(0, etat.points + n);   // jamais en dessous de 0
+  const apres = niveauDe(etat.points);
+  majPastille(n > 0);
+  if (n > 0) { flotter("+" + n); son("gain"); }
+  else { flotter(String(n), true); son("faux"); }
+  if (raison) toast((n > 0 ? "+" : "") + n + " pts · " + raison);
+  if (apres > avant) {
+    const niv = NIVEAUX[apres];
+    setTimeout(() => {
+      confettis(); son("niveau");
+      modale(`<div style="text-align:center"><div style="font-size:60px">${niv.emoji}</div><h2>Niveau ${echap(niv.nom)} !</h2><p class="muted">Tu passes au niveau <b style="color:${niv.couleur}">${echap(niv.nom)}</b> avec ${etat.points} points.</p><button class="btn" data-action="fermer">Continuer</button></div>`);
+    }, 500);
+  }
+  sauver();
+  verifierBadges();
+}
+
+/* Série de jours : appelée à chaque révision (fiche cochée ou quiz terminé).
+   Le premier appel de la journée prolonge (ou recommence) la série et donne le bonus. */
+function activiteDuJour() {
+  const j = etat.jours, auj = jour();
+  if (j.dernier === auj) return;
+  j.courante = (j.dernier === jour(-1)) ? j.courante + 1 : 1;
+  j.dernier = auj;
+  j.meilleure = Math.max(j.meilleure, j.courante);
+  const bonus = Math.min(POINTS.SERIE_PAR_JOUR * j.courante, POINTS.SERIE_MAX);
+  gagner(bonus, "série de " + j.courante + " jour" + (j.courante > 1 ? "s" : "") + " 🔥");
+}
+
+function verifierBadges() {
+  const nouveaux = BADGES.filter(b => !etat.badges[b.id] && b.t());
+  if (!nouveaux.length) return;
+  nouveaux.forEach(b => etat.badges[b.id] = new Date().toISOString());
+  sauver();
+  nouveaux.forEach((b, i) => setTimeout(() => { confettis(); son("badge"); toast(b.e + " Badge débloqué : " + b.n); }, 700 + i * 900));
+}
+
+/* Coche / décoche une fiche. Les points ne sont donnés qu'une fois par fiche. */
+function basculerFiche(id) {
+  if (etat.revisees[id]) {
+    delete etat.revisees[id];
+    sauver();
+  } else {
+    etat.revisees[id] = new Date().toISOString();
+    if (!etat.payees[id]) {
+      etat.payees[id] = true;
+      gagner(POINTS.FICHE_REVISEE, "fiche révisée");
+    } else sauver();
+    activiteDuJour();
+    verifierBadges();
+  }
+}
+
+/* =====================================================================
+   EFFETS : sons (Web Audio, sans fichier) et animations
+   ===================================================================== */
+let audio = null;
+function son(type) {
+  if (!etat.reglages.sons) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    const motifs = { gain: [660, 990], faux: [240, 180], niveau: [523, 659, 784, 1047], badge: [784, 988, 1319] };
+    (motifs[type] || motifs.gain).forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      const t = audio.currentTime + i * 0.1;
+      o.type = type === "faux" ? "triangle" : "sine";
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g); g.connect(audio.destination);
+      o.start(t); o.stop(t + 0.25);
+    });
+  } catch (e) { /* son indisponible : on ignore */ }
+}
+const effets = document.getElementById("effets");
+function flotter(txt, neg) {
+  if (!etat.reglages.anims) return;
+  const d = document.createElement("div");
+  d.className = "gain" + (neg ? " neg" : "");
+  d.style.marginTop = (effets.querySelectorAll(".gain").length * 46) + "px"; // empile les gains simultanés
+  d.textContent = txt;
+  effets.appendChild(d);
+  setTimeout(() => d.remove(), 1200);
+}
+function confettis() {
+  if (!etat.reglages.anims) return;
+  const couleurs = ["#ffd23f", "#ff5c8a", "#7c5cff", "#2fd3a8", "#4fb3ff"];
+  for (let i = 0; i < 36; i++) {
+    const c = document.createElement("i");
+    c.className = "confetti";
+    const a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 180;
+    c.style.background = couleurs[i % couleurs.length];
+    c.style.setProperty("--dx", Math.cos(a) * r + "px");
+    c.style.setProperty("--dy", Math.sin(a) * r + 120 + "px");
+    c.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
+    effets.appendChild(c);
+    setTimeout(() => c.remove(), 1300);
+  }
+}
+const zoneToast = document.getElementById("toast");
+function toast(txt) {
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = txt;
+  zoneToast.appendChild(t);
+  while (zoneToast.children.length > 3) zoneToast.firstChild.remove();
+  setTimeout(() => t.remove(), 2600);
+}
+function majPastille(anim) {
+  document.getElementById("pts").textContent = etat.points;
+  const p = document.getElementById("pastille");
+  p.style.borderColor = NIVEAUX[niveauDe(etat.points)].couleur;
+  if (anim && etat.reglages.anims) { p.classList.remove("pulse"); void p.offsetWidth; p.classList.add("pulse"); }
+}
+
+/* ---------- Fenêtre modale ---------- */
+const elModale = document.getElementById("modale"), elModaleContenu = document.getElementById("modale-contenu");
+let actionsModale = {};
+function modale(html, actions = {}) {
+  elModaleContenu.innerHTML = html;
+  actionsModale = actions;
+  elModale.hidden = false;
+}
+function fermerModale() { elModale.hidden = true; elModaleContenu.innerHTML = ""; actionsModale = {}; }
+elModale.addEventListener("click", e => {
+  if (e.target === elModale) return fermerModale();
+  const b = e.target.closest("[data-action]");
+  if (!b) return;
+  const a = b.dataset.action;
+  if (a === "fermer") return fermerModale();
+  if (actionsModale[a]) actionsModale[a](b);
+});
+
+/* =====================================================================
+   NAVIGATION
+   ===================================================================== */
+const elVue = document.getElementById("vue");
+const elTitre = document.getElementById("titre-vue");
+const elRetour = document.getElementById("retour");
+let pile = [];                          // historique interne pour le bouton retour
+let ecran = { nom: "accueil" };
+let recherche = "";
+let quiz = null;                        // quiz en cours
+
+function aller(nouvel, empiler = true) {
+  if (empiler) pile.push(ecran);
+  ecran = nouvel;
+  rendre();
+  window.scrollTo(0, 0);
+}
+function onglet(nom) { pile = []; ecran = { nom }; rendre(); window.scrollTo(0, 0); }
+elRetour.addEventListener("click", () => { if (pile.length) { ecran = pile.pop(); rendre(); window.scrollTo(0, 0); } });
+document.getElementById("onglets").addEventListener("click", e => {
+  const b = e.target.closest("[data-onglet]");
+  if (b) onglet(b.dataset.onglet);
+});
+
+function rendre() {
+  elRetour.hidden = pile.length === 0;
+  const racine = { accueil: "accueil", fiches: "fiches", matiere: "fiches", fiche: "fiches", quiz: "quiz", reglages: "reglages" }[ecran.nom];
+  document.querySelectorAll("#onglets button").forEach(b => b.setAttribute("aria-current", b.dataset.onglet === racine ? "page" : "false"));
+  ({ accueil: vueAccueil, fiches: vueFiches, matiere: vueMatiere, fiche: vueFiche, quiz: vueQuiz, reglages: vueReglages })[ecran.nom]();
+  majPastille(false);
+}
+
+/* ---------- Petits gabarits ---------- */
+function progression(m) {
+  const n = m.fiches.filter(f => etat.revisees[f.id]).length;
+  return { n, total: m.fiches.length, pct: Math.round(100 * n / m.fiches.length) };
+}
+function itemFiche(f, avecMatiere) {
+  const ok = !!etat.revisees[f.id];
+  return `<button class="item" data-fiche="${f.id}">
+    <span class="coche ${ok ? "ok" : ""}">${ok ? "✓" : ""}</span>
+    <span class="corps"><span class="t">${fmt(echap(f.titre))}</span>
+    <span class="s">${avecMatiere ? `<b style="color:${f.matiere.couleur}">${f.matiere.code}</b> · ` : ""}${fmt(echap(f.resume))}</span></span>
+    <span class="fin muted">›</span></button>`;
+}
+
+/* ---------- Accueil / tableau de bord ---------- */
+function vueAccueil() {
+  elTitre.textContent = "Tableau de bord";
+  const i = niveauDe(etat.points), niv = NIVEAUX[i], suiv = NIVEAUX[i + 1];
+  const pct = suiv ? Math.round(100 * (etat.points - niv.min) / (suiv.min - niv.min)) : 100;
+  const serie = serieActuelle();
+  const acc = etat.quiz.repondues ? Math.round(100 * etat.quiz.bonnes / etat.quiz.repondues) : 0;
+  const aReviser = FICHES.find(f => !etat.revisees[f.id]);
+  elVue.innerHTML = `
+  ${avertissementChargement ? `<div class="carte" style="border-color:var(--jaune);margin-bottom:12px">⚠️ ${echap(avertissementChargement)}</div>` : ""}
+  <div class="carte niveau-carte" style="border-color:${niv.couleur}">
+    <div class="ligne" style="justify-content:space-between">
+      <div><div class="muted petit" style="font-weight:800">NIVEAU ${i + 1}</div><div class="nom" style="color:${niv.couleur}">${niv.emoji} ${niv.nom}</div></div>
+      <div style="text-align:right"><div class="gros">${etat.points}</div><div class="muted petit">points</div></div>
+    </div>
+    <div class="barre" style="margin-top:14px"><i style="width:${pct}%;background:${niv.couleur}"></i></div>
+    <div class="muted petit" style="margin-top:6px">${suiv ? `${suiv.min - etat.points} points avant ${suiv.emoji} ${suiv.nom}` : "Niveau maximal atteint !"}</div>
+  </div>
+  <div class="grille2" style="margin-top:12px">
+    <div class="stat"><b>🔥 ${serie}</b><span>jour${serie > 1 ? "s" : ""} de série (record ${etat.jours.meilleure})</span></div>
+    <div class="stat"><b>📘 ${nbRevisees()}/${FICHES.length}</b><span>fiches révisées</span></div>
+    <div class="stat"><b>✅ ${etat.quiz.bonnes}</b><span>bonnes réponses (${acc} %)</span></div>
+    <div class="stat"><b>🏅 ${Object.keys(etat.badges).length}/${BADGES.length}</b><span>badges</span></div>
+  </div>
+  ${aReviser ? `<div class="titre2">À réviser ensuite</div>${itemFiche(aReviser, true)}` : ""}
+  <div class="titre2">Progression par chapitre</div>
+  <div class="pile">${MATIERES.map(m => { const p = progression(m); return `
+    <button class="item" data-matiere="${m.id}" style="display:block">
+      <div class="ligne" style="justify-content:space-between"><span class="t">${m.code} · ${echap(m.titre)}</span><b style="color:${m.couleur}">${p.pct} %</b></div>
+      <div class="barre" style="margin-top:8px"><i style="width:${p.pct}%;background:${m.couleur}"></i></div>
+      <div class="s">${p.n}/${p.total} fiches</div></button>`; }).join("")}</div>
+  <div class="titre2">Badges</div>
+  <div class="badges">${BADGES.map(b => `<div class="badge ${etat.badges[b.id] ? "" : "verrou"}" title="${echap(b.d)}"><span class="e">${b.e}</span><span class="n">${echap(b.n)}</span><span class="muted" style="font-size:11px;display:block;margin-top:2px">${echap(b.d)}</span></div>`).join("")}</div>
+  <div class="titre2">Niveaux</div>
+  <div class="carte petit">${NIVEAUX.map(n => `<div class="ligne" style="justify-content:space-between;min-height:32px"><span style="color:${n.couleur};font-weight:800">${n.emoji} ${n.nom}</span><span class="muted">${n.min} pts</span></div>`).join("")}</div>`;
+}
+
+/* ---------- Liste des chapitres + recherche ---------- */
+function vueFiches() {
+  elTitre.textContent = "Fiches";
+  elVue.innerHTML = `
+  <div class="recherche"><input id="champ-recherche" type="search" placeholder="Rechercher (Debye, Bohm, magnétopause…)" value="${echap(recherche)}" autocomplete="off" aria-label="Rechercher une fiche"></div>
+  <div id="resultats" class="pile" style="margin-top:12px"></div>`;
+  const champ = document.getElementById("champ-recherche");
+  champ.addEventListener("input", () => { recherche = champ.value; listerResultats(); });
+  listerResultats();
+}
+function listerResultats() {
+  const zone = document.getElementById("resultats");
+  const q = sansAccents(recherche.trim());
+  if (!q) {
+    zone.innerHTML = MATIERES.map(m => { const p = progression(m); return `
+      <button class="item" data-matiere="${m.id}">
+        <span class="pastille-m" style="background:${m.couleur}">${m.code}</span>
+        <span class="corps"><span class="t">${echap(m.titre)}</span><span class="s">${echap(m.sousTitre)} · ${p.n}/${p.total} révisées</span></span>
+        <span class="fin muted">›</span></button>`; }).join("");
+    return;
+  }
+  const mots = q.split(/\s+/);
+  const trouves = FICHES.filter(f => mots.every(w => f.recherche.includes(w)));
+  zone.innerHTML = trouves.length
+    ? `<div class="muted petit">${trouves.length} fiche${trouves.length > 1 ? "s" : ""}</div>` + trouves.map(f => itemFiche(f, true)).join("")
+    : `<div class="carte muted">Aucune fiche ne contient « ${echap(recherche)} ». Essaie un autre mot (sans accent, au singulier).</div>`;
+}
+
+/* ---------- Fiches d'un chapitre ---------- */
+function vueMatiere() {
+  const m = matiereParId(ecran.id);
+  const p = progression(m);
+  elTitre.textContent = m.code;
+  elVue.innerHTML = `
+  <div class="carte" style="border-color:${m.couleur}">
+    <span class="chip" style="background:${m.couleur}">${m.code}</span>
+    <h2 style="margin:8px 0 2px;font-size:22px">${echap(m.titre)}</h2>
+    <div class="muted petit">${echap(m.sousTitre)}</div>
+    <div class="barre" style="margin-top:12px"><i style="width:${p.pct}%;background:${m.couleur}"></i></div>
+    <div class="muted petit" style="margin-top:6px">${p.n}/${p.total} fiches révisées</div>
+    <button class="btn" style="margin-top:12px" data-quiz-matiere="${m.id}">🧠 Quiz du ${m.code} (${QUESTIONS_PAR_QUIZ} questions)</button>
+  </div>
+  <div class="pile" style="margin-top:12px">${m.fiches.map(f => itemFiche(f, false)).join("")}</div>`;
+}
+
+/* ---------- Lecture d'une fiche ---------- */
+function vueFiche() {
+  const f = ficheParId(ecran.id), m = f.matiere;
+  const ok = !!etat.revisees[f.id];
+  const prec = m.fiches[f.index - 1], suiv = m.fiches[f.index + 1];
+  elTitre.textContent = m.code + " · fiche " + (f.index + 1) + "/" + m.fiches.length;
+  elVue.innerHTML = `
+  <article class="fiche">
+    <span class="chip" style="background:${m.couleur}">${m.code} · ${echap(m.titre)}</span>
+    <h1>${fmt(echap(f.titre))}</h1>
+    <p class="resume">${fmt(echap(f.resume))}</p>
+    <div class="contenu">${f.html}</div>
+  </article>
+  <button class="case-revisee" role="checkbox" aria-checked="${ok}" data-cocher="${f.id}">
+    <span class="boite">${ok ? "✓" : ""}</span>
+    <span>Fiche révisée<br><span class="muted petit" style="font-weight:600">${etat.payees[f.id] ? "Points déjà gagnés pour cette fiche" : "+" + POINTS.FICHE_REVISEE + " points la première fois"}</span></span>
+  </button>
+  <button class="btn" style="margin-top:12px" data-quiz-fiche="${f.id}">🧠 Quiz sur cette fiche</button>
+  <div class="grille2" style="margin-top:12px">
+    <button class="btn second" ${prec ? `data-fiche-nav="${prec.id}"` : "disabled style='opacity:.4'"}>‹ Précédente</button>
+    <button class="btn second" ${suiv ? `data-fiche-nav="${suiv.id}"` : "disabled style='opacity:.4'"}>Suivante ›</button>
+  </div>`;
+}
+
+/* =====================================================================
+   QUIZ
+   Questions rédigées (qcm) + questions générées à partir des « faits »
+   de chaque fiche, avec des distracteurs pris dans le même chapitre.
+   ===================================================================== */
+function melanger(t) {
+  const a = t.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function questionRedigee(q, f) {
+  const opts = melanger(q.r.map((t, i) => ({ t, bon: i === 0 })));
+  return { q: q.q, opts, e: q.e, fiche: f };
+}
+/* Génère une question à partir d'un fait [libellé, réponse, type].
+   sens 0 : « libellé → réponse » ; sens 1 : « réponse → libellé ». */
+function questionGeneree(fait, f, source, sens) {
+  const [lib, rep, type] = fait;
+  const autres = source.filter(x => x[1] !== rep && x[0] !== lib);
+  const memeType = melanger(autres.filter(x => x[2] === type));
+  const reste = melanger(autres.filter(x => x[2] !== type));
+  const champ = sens ? 0 : 1;
+  const vus = new Set([sens ? lib : rep]);
+  const leurres = [];
+  [...memeType, ...reste].forEach(x => { if (leurres.length < 3 && !vus.has(x[champ])) { vus.add(x[champ]); leurres.push(x[champ]); } });
+  if (leurres.length < 3) return null;
+  const q = sens ? `À quoi correspond : <b>${rep}</b> ?`
+    : (type === "f" ? `Quelle est l'expression de : <b>${lib}</b> ?` : type === "v" ? `Quelle est la valeur de : <b>${lib}</b> ?` : `${lib} ?`);
+  const opts = melanger([{ t: sens ? lib : rep, bon: true }, ...leurres.map(t => ({ t, bon: false }))]);
+  return { q, opts, e: `${lib} : <b>${rep}</b>.`, fiche: f };
+}
+function genererQuiz(portee) {
+  let fiches, titre;
+  if (portee.type === "fiche") { const f = ficheParId(portee.id); fiches = [f]; titre = f.titre; }
+  else if (portee.type === "matiere") { const m = matiereParId(portee.id); fiches = m.fiches; titre = m.code + " · " + m.titre; }
+  else { fiches = FICHES; titre = "Tout le cours"; }
+  // Distracteurs : faits du ou des chapitres concernés
+  const chap = portee.type === "tout" ? FICHES : fiches[0].matiere.fiches;
+  const source = chap.flatMap(f => f.faits);
+  const redigees = melanger(fiches.flatMap(f => f.qcm.map(q => questionRedigee(q, f))));
+  const faits = melanger(fiches.flatMap(f => f.faits.map(x => ({ x, f }))));
+  const out = [];
+  const maxRedigees = portee.type === "fiche" ? QUESTIONS_PAR_QUIZ : 3;   // dosage rédigées / générées
+  redigees.slice(0, maxRedigees).forEach(q => out.push(q));
+  for (const sens of [0, 1]) {
+    for (const { x, f } of faits) {
+      if (out.length >= QUESTIONS_PAR_QUIZ) break;
+      if (sens === 1 && x[2] !== "f") continue;
+      const q = questionGeneree(x, f, source, sens);
+      if (q) out.push(q);
+    }
+  }
+  redigees.slice(maxRedigees).forEach(q => { if (out.length < QUESTIONS_PAR_QUIZ) out.push(q); });
+  // Fiche trop courte : on complète avec le reste du chapitre
+  if (out.length < QUESTIONS_PAR_QUIZ && portee.type === "fiche") {
+    const extra = melanger(chap.filter(f => f !== fiches[0]).flatMap(f => f.faits.map(x => ({ x, f }))));
+    for (const { x, f } of extra) { if (out.length >= QUESTIONS_PAR_QUIZ) break; const q = questionGeneree(x, f, source, 0); if (q) out.push(q); }
+  }
+  return { titre, questions: melanger(out).slice(0, QUESTIONS_PAR_QUIZ), i: 0, score: 0, repondu: null, gagnes: 0, portee };
+}
+function lancerQuiz(portee) {
+  quiz = genererQuiz(portee);
+  if (!quiz.questions.length) { toast("Pas assez de matière pour un quiz ici."); quiz = null; return; }
+  if (ecran.nom === "quiz") { pile = []; ecran = { nom: "quiz" }; rendre(); } else aller({ nom: "quiz" });
+}
+
+function vueQuiz() {
+  elTitre.textContent = "Quiz";
+  if (!quiz) {
+    elVue.innerHTML = `
+    <div class="carte"><b>Quiz rapide</b><p class="muted petit" style="margin:6px 0 0">${QUESTIONS_PAR_QUIZ} questions à choix multiples. Bonne réponse : +${POINTS.BONNE_REPONSE} pts · erreur : ${POINTS.MAUVAISE_REPONSE} pts · sans faute : +${POINTS.QUIZ_PARFAIT} pts bonus. Pour un quiz sur une seule fiche, ouvre la fiche.</p></div>
+    <div class="pile" style="margin-top:12px">
+      <button class="item" data-quiz-tout="1"><span class="pastille-m" style="background:var(--jaune)">🎲</span><span class="corps"><span class="t">Tout le cours</span><span class="s">Questions tirées des 4 chapitres</span></span><span class="fin">›</span></button>
+      ${MATIERES.map(m => `<button class="item" data-quiz-matiere="${m.id}"><span class="pastille-m" style="background:${m.couleur}">${m.code}</span><span class="corps"><span class="t">${echap(m.titre)}</span><span class="s">${m.fiches.length} fiches</span></span><span class="fin">›</span></button>`).join("")}
+    </div>
+    <div class="titre2">Statistiques</div>
+    <div class="grille2">
+      <div class="stat"><b>${etat.quiz.termines}</b><span>quiz terminés</span></div>
+      <div class="stat"><b>${etat.quiz.parfaits}</b><span>sans faute</span></div>
+      <div class="stat"><b>${etat.quiz.serie}</b><span>bonnes réponses d'affilée</span></div>
+      <div class="stat"><b>${etat.quiz.meilleureSerie}</b><span>record d'affilée</span></div>
+    </div>`;
+    return;
+  }
+  const Q = quiz.questions[quiz.i];
+  if (!Q) return finQuiz();
+  const r = quiz.repondu;
+  elVue.innerHTML = `
+  <div class="points-quiz"><span>${echap(quiz.titre)}</span><span>${quiz.i + 1}/${quiz.questions.length}</span></div>
+  <div class="barre" style="margin:8px 0 14px"><i style="width:${100 * quiz.i / quiz.questions.length}%"></i></div>
+  <div class="carte">
+    <div class="question contenu" style="font-size:19px">${fmt(Q.q)}</div>
+    <div class="choix">${Q.opts.map((o, k) => {
+      let cls = "";
+      if (r !== null) { if (o.bon) cls = "bon"; else if (k === r) cls = "faux"; }
+      return `<button class="${cls} contenu" data-rep="${k}" ${r !== null ? "disabled" : ""}>${fmt(o.t)}</button>`;
+    }).join("")}</div>
+    ${r !== null ? `<div class="explication contenu">${Q.opts[r].bon ? `<b class="ok">Bonne réponse ! +${POINTS.BONNE_REPONSE} pts</b>` : `<b class="ko">Raté${POINTS.MAUVAISE_REPONSE ? " · " + POINTS.MAUVAISE_REPONSE + " pts" : ""}</b>`}<p style="margin:8px 0 0">${fmt(Q.e)}</p><p class="muted petit" style="margin:6px 0 0">Fiche : ${fmt(echap(Q.fiche.titre))} (${Q.fiche.matiere.code})</p></div>
+    <button class="btn" style="margin-top:12px" data-suivante="1">${quiz.i + 1 < quiz.questions.length ? "Question suivante ›" : "Voir le résultat"}</button>` : ""}
+  </div>
+  <button class="btn second" style="margin-top:12px" data-quitter-quiz="1">Quitter le quiz</button>`;
+}
+function repondre(k) {
+  if (!quiz || quiz.repondu !== null) return;
+  const Q = quiz.questions[quiz.i];
+  quiz.repondu = k;
+  etat.quiz.repondues++;
+  if (Q.opts[k].bon) {
+    quiz.score++;
+    etat.quiz.bonnes++;
+    etat.quiz.serie++;
+    etat.quiz.meilleureSerie = Math.max(etat.quiz.meilleureSerie, etat.quiz.serie);
+    quiz.gagnes += POINTS.BONNE_REPONSE;
+    gagner(POINTS.BONNE_REPONSE);
+  } else {
+    etat.quiz.serie = 0;
+    const perte = Math.max(POINTS.MAUVAISE_REPONSE, -etat.points);
+    quiz.gagnes += perte;
+    if (perte) gagner(perte); else { son("faux"); sauver(); }
+  }
+  vueQuiz();
+}
+function finQuiz() {
+  const total = quiz.questions.length, parfait = quiz.score === total;
+  etat.quiz.termines++;
+  if (parfait) { etat.quiz.parfaits++; quiz.gagnes += POINTS.QUIZ_PARFAIT; gagner(POINTS.QUIZ_PARFAIT, "quiz sans faute 💯"); confettis(); }
+  else sauver();
+  activiteDuJour();
+  verifierBadges();
+  const portee = quiz.portee, res = quiz;
+  quiz = null;
+  elVue.innerHTML = `
+  <div class="carte" style="text-align:center">
+    <div style="font-size:60px">${parfait ? "🏆" : res.score >= total * 0.6 ? "👏" : "💪"}</div>
+    <h2 style="margin:6px 0">${res.score}/${total} bonnes réponses</h2>
+    <p class="muted">${res.gagnes >= 0 ? "+" : ""}${res.gagnes} points sur ce quiz · total ${etat.points} pts</p>
+    <p class="petit">${parfait ? "Sans faute, bravo !" : res.score >= total * 0.6 ? "Bien joué. Relis les explications des erreurs." : "Relis la fiche puis retente ta chance."}</p>
+    <button class="btn" data-rejouer="1">🔁 Nouveau quiz (même sujet)</button>
+    <button class="btn second" style="margin-top:10px" data-onglet-go="quiz">Choisir un autre quiz</button>
+  </div>`;
+  ecran._derniere = portee;
+}
+
+/* =====================================================================
+   RÉGLAGES : effets, export / import, réinitialisation
+   ===================================================================== */
+function vueReglages() {
+  elTitre.textContent = "Réglages";
+  let taille = "?";
+  try { taille = ((localStorage.getItem(CLE) || "").length / 1024).toFixed(1) + " Ko"; } catch (e) {}
+  elVue.innerHTML = `
+  <div class="pile">
+    <button class="interrupteur" role="switch" aria-checked="${etat.reglages.sons}" data-reglage="sons"><span>🔊 Effets sonores<br><span class="muted petit" style="font-weight:500">Le mode silencieux de l'iPhone les coupe aussi.</span></span><span class="rail"></span></button>
+    <button class="interrupteur" role="switch" aria-checked="${etat.reglages.anims}" data-reglage="anims"><span>✨ Animations</span><span class="rail"></span></button>
+  </div>
+  <div class="titre2">Sauvegarde</div>
+  <div class="carte pile">
+    <p class="muted petit" style="margin:0">Ta progression est enregistrée sur cet appareil (${taille}). Exporte-la de temps en temps pour ne rien perdre.</p>
+    <button class="btn" data-exporter="1">⬇️ Exporter (fichier JSON)</button>
+    <button class="btn second" data-importer="1">⬆️ Importer un fichier</button>
+    <button class="btn second" data-coller="1">📋 Importer en collant le texte</button>
+  </div>
+  <div class="titre2">Zone sensible</div>
+  <div class="carte pile">
+    <p class="muted petit" style="margin:0">Remet les points, fiches révisées, séries, statistiques et badges à zéro. Les réglages sont conservés.</p>
+    <button class="btn danger" data-reset="1">🗑️ Réinitialiser la progression</button>
+  </div>
+  <p class="muted petit" style="text-align:center;margin-top:20px">${FICHES.length} fiches · ${MATIERES.length} chapitres · PHY_51051_EP</p>`;
+}
+
+const nomExport = () => "revisions-plasmas-" + jour() + ".json";
+function texteExport() { return JSON.stringify({ app: "revisions-plasmas", exporteLe: new Date().toISOString(), etat }, null, 2); }
+function exporter() {
+  const txt = texteExport();
+  try {
+    const blob = new Blob([txt], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = nomExport();
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  } catch (e) {}
+  // Solution de secours (utile en mode écran d'accueil sur iOS) : le texte à copier
+  modale(`<h2>Exporter</h2><p class="muted petit">Le fichier <b>${nomExport()}</b> a été proposé au téléchargement. S'il n'apparaît pas, copie le texte ci-dessous et garde-le dans Notes ou Fichiers.</p>
+    <textarea id="txt-export" readonly>${echap(txt)}</textarea>
+    <button class="btn" style="margin-top:10px" data-action="copier">📋 Copier le texte</button>
+    <button class="btn second" style="margin-top:10px" data-action="fermer">Fermer</button>`, {
+    copier: () => {
+      const t = document.getElementById("txt-export");
+      const ok = () => toast("Texte copié ✓");
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => { t.select(); document.execCommand && document.execCommand("copy"); ok(); });
+      else { t.select(); document.execCommand && document.execCommand("copy"); ok(); }
+    }
+  });
+}
+/* Import : on valide d'abord, puis on demande confirmation avant d'écraser. */
+function importerTexte(txt) {
+  let nouvel;
+  try { nouvel = valider(JSON.parse(txt)); }
+  catch (e) {
+    const msg = e instanceof SyntaxError ? "Le fichier est illisible ou abîmé (JSON invalide)." : e.message;
+    modale(`<h2>Import impossible</h2><p>${echap(msg)}</p><p class="muted petit">Ta progression actuelle n'a pas été modifiée.</p><button class="btn" data-action="fermer">OK</button>`);
+    return;
+  }
+  modale(`<h2>Remplacer la progression ?</h2>
+    <p>Sauvegarde trouvée : <b>${nouvel.points} points</b>, ${Object.keys(nouvel.revisees).length} fiches révisées, ${Object.keys(nouvel.badges).length} badges.</p>
+    <p class="muted petit">Ta progression actuelle (${etat.points} points) sera remplacée.</p>
+    <button class="btn" data-action="ok">Importer</button>
+    <button class="btn second" style="margin-top:10px" data-action="fermer">Annuler</button>`, {
+    ok: () => { etat = nouvel; sauver(); fermerModale(); appliquerReglages(); verifierBadges(); toast("Sauvegarde importée ✓"); onglet("accueil"); }
+  });
+}
+const champFichier = document.getElementById("fichier-import");
+champFichier.addEventListener("change", () => {
+  const f = champFichier.files && champFichier.files[0];
+  if (!f) return;
+  if (f.size > 2 * 1024 * 1024) { toast("Fichier trop volumineux pour être une sauvegarde."); champFichier.value = ""; return; }
+  const lecteur = new FileReader();
+  lecteur.onload = () => importerTexte(String(lecteur.result));
+  lecteur.onerror = () => toast("Lecture du fichier impossible.");
+  lecteur.readAsText(f);
+  champFichier.value = "";
+});
+function collerImport() {
+  modale(`<h2>Importer par copier-coller</h2><p class="muted petit">Colle ici le texte d'un export.</p><textarea id="txt-import" placeholder='{"app":"revisions-plasmas", …}'></textarea>
+    <button class="btn" style="margin-top:10px" data-action="go">Vérifier et importer</button>
+    <button class="btn second" style="margin-top:10px" data-action="fermer">Annuler</button>`, {
+    go: () => { const v = document.getElementById("txt-import").value.trim(); if (!v) return toast("Le champ est vide."); importerTexte(v); }
+  });
+}
+function reinitialiser() {
+  modale(`<h2>Tout remettre à zéro ?</h2><p>Tu perdras <b>${etat.points} points</b>, ${nbRevisees()} fiches révisées, ta série et tes ${Object.keys(etat.badges).length} badges. Cette action est définitive.</p>
+    <p class="muted petit">Astuce : exporte d'abord une sauvegarde.</p>
+    <button class="btn danger" data-action="ok">Oui, tout réinitialiser</button>
+    <button class="btn second" style="margin-top:10px" data-action="fermer">Annuler</button>`, {
+    ok: () => { const r = etat.reglages; etat = etatParDefaut(); etat.reglages = r; sauver(); fermerModale(); toast("Progression réinitialisée."); onglet("accueil"); }
+  });
+}
+function appliquerReglages() { document.body.classList.toggle("sans-anim", !etat.reglages.anims); }
+
+/* =====================================================================
+   ÉVÉNEMENTS (délégation sur la vue)
+   ===================================================================== */
+elVue.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.matiere) return aller({ nom: "matiere", id: d.matiere });
+  if (d.fiche) return aller({ nom: "fiche", id: d.fiche });
+  if (d.ficheNav) { ecran = { nom: "fiche", id: d.ficheNav }; rendre(); window.scrollTo(0, 0); return; }
+  if (d.cocher) { basculerFiche(d.cocher); vueFiche(); return; }
+  if (d.quizFiche) return lancerQuiz({ type: "fiche", id: d.quizFiche });
+  if (d.quizMatiere) return lancerQuiz({ type: "matiere", id: d.quizMatiere });
+  if (d.quizTout) return lancerQuiz({ type: "tout" });
+  if (d.rep !== undefined) return repondre(Number(d.rep));
+  if (d.suivante) { quiz.i++; quiz.repondu = null; vueQuiz(); window.scrollTo(0, 0); return; }
+  if (d.quitterQuiz) { quiz = null; if (pile.length) { ecran = pile.pop(); rendre(); } else vueQuiz(); return; }
+  if (d.rejouer) return lancerQuiz(ecran._derniere || { type: "tout" });
+  if (d.ongletGo) return onglet(d.ongletGo);
+  if (d.reglage) { etat.reglages[d.reglage] = !etat.reglages[d.reglage]; sauver(); appliquerReglages(); vueReglages(); if (d.reglage === "sons" && etat.reglages.sons) son("gain"); return; }
+  if (d.exporter) return exporter();
+  if (d.importer) return champFichier.click();
+  if (d.coller) return collerImport();
+  if (d.reset) return reinitialiser();
+});
+
+/* ---------- Icône PNG pour l'écran d'accueil iOS ---------- */
+function creerIcone() {
+  try {
+    const c = document.createElement("canvas"); c.width = c.height = 180;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 180, 180);
+    grad.addColorStop(0, "#7c5cff"); grad.addColorStop(1, "#ff5c8a");
+    g.fillStyle = grad; g.fillRect(0, 0, 180, 180);
+    g.strokeStyle = "#fff"; g.lineWidth = 8;
+    [0, 60, -60].forEach(a => { g.save(); g.translate(90, 90); g.rotate(a * Math.PI / 180); g.beginPath(); g.ellipse(0, 0, 64, 23, 0, 0, Math.PI * 2); g.stroke(); g.restore(); });
+    g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(90, 90, 15, 0, Math.PI * 2); g.fill();
+    document.getElementById("icone-ios").href = c.toDataURL("image/png");
+  } catch (e) {}
+}
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+let etat = charger();
+appliquerReglages();
+creerIcone();
+verifierBadges();
+rendre();
+// Hors ligne complet : si un fichier sw.js est placé à côté (voir instructions), il est utilisé.
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
