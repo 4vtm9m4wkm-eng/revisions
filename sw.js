@@ -1,6 +1,6 @@
 // Service worker facultatif : met revisions.html en cache pour un usage hors ligne.
 // Après une mise à jour de revisions.html, change le numéro de version ci-dessous.
-const CACHE = "revisions-v4";
+const CACHE = "revisions-v5";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./revisions.html"])));
   self.skipWaiting();
